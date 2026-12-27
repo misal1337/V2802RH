@@ -5312,7 +5312,8 @@ static void routed_load(void)
 			else if (!strcmp(name, UNI2_IFNAME))
 				port = 1;
 		}
-		while (port >= 0 && n < ROUTED_MAX && fscanf(f, "%u", &vid) == 1)
+		while (port >= 0 && n < ROUTED_MAX &&
+		       fscanf(f, "%u", &vid) == 1)
 			if (vid >= 1 && vid <= 4094)
 				(void)vid_put(vids, &n, ROUTED_MAX,
 					      (uint16_t)vid);

@@ -524,6 +524,10 @@ rm -rf "$ONU_ROOT/sys/class/net/eth1" "$ONU_ROOT/sys/class/net/omcibr0" "$ONU_RO
 
 echo "a network without DHCP has no server"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
+	LAN1_ADDRESS=10.0.0.1/24 LAN1_DHCP=on LAN1_LEASE=86400 >"$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '[ -e "$U" ]'
+printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
 	LAN1_ADDRESS=10.0.0.1/24 LAN1_DHCP=off LAN1_LEASE=86400 >"$ONU_ROOT/run/onu.conf"
 : >"$LOG"
 "$MODE_SCRIPT" reload 2>/dev/null
