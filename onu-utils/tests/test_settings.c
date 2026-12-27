@@ -282,7 +282,7 @@ static void test_defaults_format(void)
 			bad++;
 	}
 	CHECK(bad == 0);
-	CHECK(lines == SET_WAN_MAC + 1 + SETTINGS_SESSIONS * SETTINGS_NSKEYS + SETTINGS_NFKEYS + SETTINGS_NDKEYS + 1);
+	CHECK(lines == SET_WAN_MAC + 1 + SETTINGS_SESSIONS * (SETTINGS_NSKEYS - 1) + SETTINGS_NFKEYS + SETTINGS_NDKEYS + 1);
 	CHECK(strstr(out, "FW_OUT=allow\n") && strstr(out, "FW_BETWEEN=block\n"));
 	/* The stick answers a ping from neither side unless told to. */
 	CHECK(strstr(out, "FW_PING_IN=block\n") && strstr(out, "FW_PING_LANS=block\n"));
