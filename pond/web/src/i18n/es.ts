@@ -8,7 +8,7 @@ import type { Dictionary } from "./en";
 export const es: Dictionary = {
   app: {
     /* {name}: el nombre del producto, BuchOS salvo que el módulo indique otro (lib/product.ts). */
-    product: "{name} – GPON",
+    product: "{name} – {board}",
     loading: "Cargando…",
   },
   nav: {
@@ -1486,14 +1486,18 @@ export const es: Dictionary = {
     uploadHintShipped:
       "El sistema {letter} contiene el firmware de fábrica de la ONU: el archivo update.bin lo borrará. Guarde primero una copia completa de la flash si cree que podría querer recuperarlo.",
     oneRuns: "Versión en ejecución: {version}",
-    oneHint: "La nueva versión sustituye a la que se ejecuta. La ONU comprueba antes todo el archivo. Sirven WaveOS para esta ONU y el firmware del fabricante.",
+    oneHint:
+      "La nueva versión sustituye a la que se ejecuta. La ONU comprueba antes todo el archivo. Sirven WaveOS para esta ONU y el firmware del fabricante.",
     oneReset: "Restaurar también los ajustes de fábrica",
     oneResetHint: "Si está desactivado, se conservan todos los ajustes.",
     oneFile: "{name} ({size}) se envía a la ONU.",
     oneKeeps: "Los ajustes se conservan.",
-    oneResets: "Se borran todos los ajustes. Después la ONU estará en 192.168.0.1, usuario admin, sin contraseña.",
-    onePower: "No desenchufe la ONU hasta que vuelva, en unos dos minutos. No podrá arrancar si la actualización se interrumpe.",
-    oneWriting: "La versión {version} se ha comprobado y se está instalando. No desenchufe la ONU: se reinicia sola en unos dos minutos.",
+    oneResets:
+      "Se borran todos los ajustes. Después la ONU estará en 192.168.0.1, usuario admin, sin contraseña.",
+    onePower:
+      "No desenchufe la ONU hasta que vuelva, en unos dos minutos. No podrá arrancar si la actualización se interrumpe.",
+    oneWriting:
+      "La versión {version} se ha comprobado y se está instalando. No desenchufe la ONU: se reinicia sola en unos dos minutos.",
     uploadHint:
       "El archivo update.bin se escribirá en el sistema {letter}, que no está en ejecución ahora. El sistema activo permanece intacto.",
     sending: "Enviando… {percent}",
@@ -2165,7 +2169,7 @@ export const es: Dictionary = {
     legendUp: "Subida (UL)",
     clickHint: "Haga clic en cualquier chip para abrir su página",
     tipFibre: "Puerto de fibra SC/APC — abrir Fibra y Óptica",
-    tipBosa: "Transceptor óptico RTL8290C — abrir Fibra y Óptica",
+    tipBosa: "Transceptor óptico {optics} — abrir Fibra y Óptica",
     tipBosaSfp: "Transceptor óptico SFP GN25L95 — abrir Fibra y Óptica",
     sfpHostLane: "Enlace host",
     tipGpon: "MAC GPON RTL9601D — abrir Fibra y OMCI",
@@ -2199,7 +2203,7 @@ export const es: Dictionary = {
   about: {
     community: "Edición Comunitaria",
     intro1:
-      "WaveOS es un firmware GPON de código abierto para la ONU Ubiquiti Wave Fiber, con un Realtek RTL9601D (MIPS32 Lexra LX5281). Está construido sobre ReefOS, basado en BuchOS.",
+      "WaveOS es un firmware GPON de código abierto para {onu}, con un Realtek RTL9601D (MIPS32 Lexra LX5281). Está construido sobre ReefOS, basado en BuchOS.",
     intro2:
       "Ofrece una alternativa de firmware independiente y sin binarios propietarios con Linux 6.18 LTS moderno, pila GPON acelerada por hardware con gestión OMCI, controladores ópticos GPL-2.0 (RTL8290C BOSA y GN25L95 SFP) con carga de calibración de fábrica, conmutación 1GbE/2.5GbE a velocidad de línea y gestión de firmware de doble banco (A/B) a prueba de fallos.",
     whyTitle: "Qué añade WaveOS:",

@@ -18,7 +18,8 @@ import picture from "../assets/wave-fiber.webp";
 import { Field } from "../components/Field";
 import { WaveLogo } from "../components/WaveLogo";
 import { useI18n } from "../i18n";
-import { useProductName } from "../lib/product";
+import { BOARD } from "../lib/board";
+import { productTitle, useProductName } from "../lib/product";
 import { required, z } from "../lib/schemas";
 
 /*
@@ -35,7 +36,7 @@ function Frame({
   children: React.ReactNode;
 }) {
   const { t } = useI18n();
-  const product = t("app.product", { name: useProductName(t) });
+  const product = productTitle(t, useProductName(t));
   return (
     <div className="flex min-h-dvh flex-col bg-page">
       <header className="flex h-11 shrink-0 items-center gap-2 border-b border-base-300 bg-base-100 px-3 text-sm font-semibold">
@@ -43,17 +44,13 @@ function Frame({
         {product}
       </header>
       <main className="page-in m-auto grid w-full max-w-sm gap-5 p-4 pb-12">
-        {picture ? (
-          <img
-            src={picture}
-            alt="Wave Fiber"
-            width={130}
-            height={130}
-            className="justify-self-center"
-          />
-        ) : (
-          <WaveLogo className="size-24 justify-self-center text-primary" />
-        )}
+        <img
+          src={picture}
+          alt={BOARD.name}
+          width={130}
+          height={130}
+          className="justify-self-center"
+        />
         <div className="text-center">
           <h1 className="text-xl font-semibold">{title}</h1>
           <p className="mt-1 text-sm text-base-content/70">{hint}</p>

@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { en } from "../i18n/en";
 import { pl } from "../i18n/pl";
+import { BOARD } from "./board";
 import {
   DEFAULT_PRODUCT,
   PRODUCT_KEY,
@@ -121,8 +122,10 @@ describe("the page's title", () => {
     const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
     const title = /<title>([^<]*)<\/title>/.exec(html)?.[1];
     for (const words of [en, pl]) {
-      expect(words.app.product.replace("{name}", DEFAULT_PRODUCT)).toBe(title);
-      expect(words.app.product.replace("{name}", "Fibre Box")).toBe("Fibre Box – GPON");
+      expect(
+        words.app.product.replace("{name}", DEFAULT_PRODUCT).replace("{board}", BOARD.title),
+      ).toBe(title);
+      expect(words.app.product.replace("{name}", "Fibre Box")).toBe("Fibre Box – {board}");
     }
   });
 

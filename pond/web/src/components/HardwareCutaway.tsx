@@ -16,6 +16,7 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import type { Rates } from "../api/live";
 import type { Banks, Firmware, Live } from "../api/types";
 import { useI18n } from "../i18n";
+import { BOARD } from "../lib/board";
 import { bitrate, dbmText, decimal, integer, percent } from "../lib/format";
 import {
   fibre as fibreView,
@@ -228,7 +229,11 @@ export function HardwareCutaway({
   const memAvailMib =
     live?.memory?.available_kb != null ? (live.memory.available_kb / 1024).toFixed(1) : null;
   const memTotalMib =
-    live?.memory?.total_kb != null ? Math.round(live.memory.total_kb / 1024) : isSfp ? 32 : 64;
+    live?.memory?.total_kb != null
+      ? Math.round(live.memory.total_kb / 1024)
+      : isSfp
+        ? 32
+        : BOARD.ramMib;
 
   const runningBankIdx = firmware?.running ?? banks?.selection?.active_bank ?? null;
   const runningBankLabel =
@@ -239,7 +244,7 @@ export function HardwareCutaway({
     ? Math.round(banks.partitions.reduce((acc, p) => acc + p.size_b, 0) / (1024 * 1024))
     : isSfp
       ? 8
-      : 16;
+      : BOARD.flashMib;
 
   const gemCount = channels.length;
   const onuId = f.onuId;
@@ -266,7 +271,7 @@ export function HardwareCutaway({
         <UprightTrace down={opticalActive} up={uplinkActive} downBps={downBps} upBps={upBps} />
         <UprightPart
           to="/switch/fibre"
-          name={isSfp ? "BOSA" : "RTL8290C · BOSA"}
+          name={isSfp ? "BOSA" : `${BOARD.optics} · BOSA`}
           sub={t("hardware.bosaSub")}
           tone={bosaTempTone}
         >
@@ -621,7 +626,9 @@ export function HardwareCutaway({
             onKeyDown={onActivate(go("/switch/fibre"))}
             className="group cursor-pointer outline-none [&:focus-visible>rect:first-of-type]:stroke-[3] [&:hover>rect:first-of-type]:fill-[var(--color-base-200)]"
           >
-            <title>{isSfp ? t("hardware.tipBosaSfp") : t("hardware.tipBosa")}</title>
+            <title>
+              {isSfp ? t("hardware.tipBosaSfp") : t("hardware.tipBosa", { optics: BOARD.optics })}
+            </title>
             <rect
               x={154}
               y={126}
@@ -633,7 +640,7 @@ export function HardwareCutaway({
               strokeWidth={1.8}
             />
             <text x={168} y={148} className="fill-current text-[12.5px] font-semibold">
-              {isSfp ? "GN25L95 · BOSA" : "RTL8290C · BOSA"}
+              {isSfp ? "GN25L95 · BOSA" : `${BOARD.optics} · BOSA`}
             </text>
             <text x={168} y={163} className="fill-current text-[10px] font-medium opacity-80">
               {t("hardware.bosaSub")}

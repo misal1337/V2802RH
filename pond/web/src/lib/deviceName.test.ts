@@ -7,5 +7,6 @@ import { deviceName } from "./deviceName";
 test("a host name reads as a name", () => {
   expect(deviceName("wave-fiber-onu")).toBe("Wave Fiber ONU");
   expect(deviceName("office_onu-2")).toBe("Office ONU 2");
+  expect(deviceName("v2802rh")).toBe("V2802RH");
   expect(deviceName("MyBox")).toBe("MyBox");
 });

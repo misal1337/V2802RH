@@ -11,6 +11,7 @@ import { useLive } from "../../api/live";
 import { Page } from "../../components/Page";
 import { Badge, Card, Facts } from "../../components/ui";
 import { useI18n } from "../../i18n";
+import { BOARD } from "../../lib/board";
 import { madeOf } from "../../lib/kernel";
 import { Columns, Stack } from "./shared";
 
@@ -32,7 +33,7 @@ export function AboutPage() {
             action={<Badge tone="good">{t("about.community")}</Badge>}
           >
             <div className="grid gap-3 text-sm">
-              <p className="leading-relaxed">{t("about.intro1")}</p>
+              <p className="leading-relaxed">{t("about.intro1", { onu: BOARD.full })}</p>
               <p className="leading-relaxed text-base-content/80">{t("about.intro2")}</p>
               <p className="leading-relaxed text-base-content/80">
                 <strong>{t("about.whyTitle")}</strong> {t("about.whyBody")}
@@ -64,8 +65,9 @@ export function AboutPage() {
               <p>{t("about.creditsIntro")}</p>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
-                  <strong>ReefOS (micallan17 / open-wave-fiber-onu-fw)</strong>: The port of BuchOS to
-                  the Ubiquiti Wave Fiber ONU, with its optical driver, that this firmware is built on.
+                  <strong>ReefOS (micallan17 / open-wave-fiber-onu-fw)</strong>: The port of BuchOS
+                  to the Ubiquiti Wave Fiber ONU, with its optical driver, that this firmware is
+                  built on.
                 </li>
                 <li>
                   <strong>Paweł Phan (BuchOS / open-dfp-34x-2c)</strong>: Original author of the
@@ -73,9 +75,9 @@ export function AboutPage() {
                   OMCI daemon, and this modern web interface.
                 </li>
                 <li>
-                  <strong>Peter-Pon (metal-stress)</strong>: Inspiration for the interactive hardware
-                  cutaway and Under-the-Hood overview visualizations, standby-bank safe installer
-                  workflow, animated traffic flow, and PON diagnostic logging concepts.
+                  <strong>Peter-Pon (metal-stress)</strong>: Inspiration for the interactive
+                  hardware cutaway and Under-the-Hood overview visualizations, standby-bank safe
+                  installer workflow, animated traffic flow, and PON diagnostic logging concepts.
                 </li>
                 <li>
                   <strong>Anime4000/RTL960x &amp; the 8311 Community (pon.wiki)</strong>: Pioneering
@@ -83,8 +85,9 @@ export function AboutPage() {
                   interoperability knowledge.
                 </li>
                 <li>
-                  <strong>The Linux Kernel Team, Buildroot &amp; Open-Source Foundations</strong>: Linux
-                  6.18 LTS, Buildroot, uClibc-ng, BusyBox, Dropbear, Mongoose, Monocypher, and Preact.
+                  <strong>The Linux Kernel Team, Buildroot &amp; Open-Source Foundations</strong>:
+                  Linux 6.18 LTS, Buildroot, uClibc-ng, BusyBox, Dropbear, Mongoose, Monocypher, and
+                  Preact.
                 </li>
               </ul>
             </div>
@@ -142,21 +145,22 @@ export function AboutPage() {
           >
             <div className="grid gap-3 text-xs leading-relaxed text-base-content/80">
               <p>
-                <strong>Trademark Notice:</strong> <em>Ubiquiti</em>, <em>UFiber</em>, and <em>Wave</em> are
-                registered trademarks of Ubiquiti Inc. This community project is independent and is not
-                affiliated with, sponsored by, or endorsed by Ubiquiti Inc.
+                <strong>Trademark Notice:</strong> <em>Ubiquiti</em>, <em>UFiber</em>, and{" "}
+                <em>Wave</em> are registered trademarks of Ubiquiti Inc. This community project is
+                independent and is not affiliated with, sponsored by, or endorsed by Ubiquiti Inc.
               </p>
               <p>
-                <strong>No Warranty:</strong> This software is provided under the terms of the GNU General
-                Public License v2 &ldquo;AS IS&rdquo;, WITHOUT WARRANTY OF ANY KIND, either express or
-                implied, including but not limited to the implied warranties of MERCHANTABILITY or FITNESS FOR
-                A PARTICULAR PURPOSE.
+                <strong>No Warranty:</strong> This software is provided under the terms of the GNU
+                General Public License v2 &ldquo;AS IS&rdquo;, WITHOUT WARRANTY OF ANY KIND, either
+                express or implied, including but not limited to the implied warranties of
+                MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
               </p>
               <p>
-                <strong>Flashing Risk:</strong> Operating third-party firmware carries inherent risks, including
-                potential service disruption or warranty voidance. While WaveOS is built with A/B dual-bank
-                protection to safeguard the factory bootloader and EEPROM calibration partitions, users assume
-                full responsibility for installing and using this software.
+                <strong>Flashing Risk:</strong> Operating third-party firmware carries inherent
+                risks, including potential service disruption or warranty voidance. While WaveOS is
+                built with A/B dual-bank protection to safeguard the factory bootloader and EEPROM
+                calibration partitions, users assume full responsibility for installing and using
+                this software.
               </p>
             </div>
           </Card>

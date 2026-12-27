@@ -20,6 +20,7 @@
  */
 
 import { useEffect, useState } from "react";
+import { BOARD } from "./board";
 import { z } from "./schemas";
 
 export const DEFAULT_PRODUCT = "WaveOS";
@@ -77,7 +78,11 @@ export function saveProduct(name: string, store: Store | null = browserStore()) 
   }
 }
 
-type Title = (key: "app.product", vars: { name: string }) => string;
+type Title = (key: "app.product", vars: { name: string; board: string }) => string;
+
+/** The title of the panel: the product name @name and what the board adds. */
+export const productTitle = (t: Title, name: string) =>
+  t("app.product", { name, board: BOARD.title });
 
 /**
  * The product name to show: @read, the stick's, once it is read, else the
@@ -92,7 +97,7 @@ export function useProductName(t: Title, read?: string | null): string {
     if (fresh != null) saveProduct(fresh);
   }, [fresh]);
   useEffect(() => {
-    document.title = t("app.product", { name });
+    document.title = productTitle(t, name);
   }, [t, name]);
   return name;
 }

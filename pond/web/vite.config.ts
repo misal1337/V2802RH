@@ -16,7 +16,7 @@
  * client, and nothing of them reaches the stick's build.
  *
  * POND_BOARD names the board of a build by its host name: the panel of the
- * VSOL V2802RH goes without the Wave Fiber's picture.
+ * V2802RH has its own name, picture and colours (src/lib/boards.ts).
  *
  * "vite build --mode demo" is the other build: the panel with the mock stick
  * answering /api in the browser (src/mocks/browser.ts), for a static host.
@@ -42,6 +42,12 @@ import preact from "@preact/preset-vite";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, type Plugin } from "vite";
 import { licenceNotices } from "./licences.ts";
+import { type Board, boardOf, boardPage, V2802RH } from "./src/lib/boards.ts";
+
+/* The title and the icon of the board @board, in index.html. */
+function boardHtml(board: Board): Plugin {
+  return { name: "pond-board", transformIndexHtml: (html) => boardPage(html, board) };
+}
 
 /* Replace every file of the output with its gzip-compressed copy. */
 function gzipOnly(): Plugin {
@@ -160,12 +166,14 @@ export default defineConfig(({ command, mode }) => {
   }
 
   const demo = mode === "demo";
-  const other = process.env.POND_BOARD === "vsol-v2802rh";
+  const board = boardOf(process.env.POND_BOARD);
 
   return {
     base: demo ? (process.env.POND_DEMO_BASE ?? "/") : "/",
+    define: { __BOARD__: JSON.stringify(board) },
     plugins: [
       preact(),
+      boardHtml(board),
       tailwindcss(),
       themeBoot(),
       licenceNotices(),
@@ -173,11 +181,11 @@ export default defineConfig(({ command, mode }) => {
       ...(mode === "mock" ? [mockApi()] : []),
     ],
     resolve: {
-      alias: other
+      alias: board === V2802RH
         ? [
             {
               find: /^.*\/wave-fiber\.webp$/,
-              replacement: fileURLToPath(new URL("./src/lib/noPicture.ts", import.meta.url)),
+              replacement: fileURLToPath(new URL("./src/assets/v2802rh.webp", import.meta.url)),
             },
           ]
         : [],

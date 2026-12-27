@@ -15,7 +15,7 @@
 #include "rtl9602c.dtsi"
 
 / {
-	model = "VSOL V2802RH";
+	model = "V2802RH";
 	compatible = "vsol,v2802rh", "realtek,rtl9602c";
 
 	memory@0 {

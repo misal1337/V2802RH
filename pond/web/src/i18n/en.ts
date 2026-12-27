@@ -6,7 +6,7 @@
 export const en = {
   app: {
     /* {name}: the product name, BuchOS unless the stick names another (lib/product.ts). */
-    product: "{name} – GPON",
+    product: "{name} – {board}",
     loading: "Loading…",
   },
   nav: {
@@ -1467,14 +1467,18 @@ export const en = {
     uploadHintShipped:
       "System {letter} holds the firmware the ONU shipped with: the update.bin file erases it. Keep a copy of the whole flash first if you may want it back.",
     oneRuns: "Running version: {version}",
-    oneHint: "A new version goes over the running one. The ONU checks the whole file first. WaveOS for this ONU and the maker's own firmware both work.",
+    oneHint:
+      "A new version goes over the running one. The ONU checks the whole file first. WaveOS for this ONU and the maker's own firmware both work.",
     oneReset: "Also restore factory settings",
     oneResetHint: "Off, all your settings stay.",
     oneFile: "{name} ({size}) is sent to the ONU.",
     oneKeeps: "Your settings stay as they are.",
-    oneResets: "All settings are removed. Afterwards the ONU is at 192.168.0.1, user admin, no password.",
-    onePower: "Do not unplug the ONU until it is back, in about two minutes. It cannot start if the update is cut short.",
-    oneWriting: "Version {version} was checked and is being installed. Do not unplug the ONU: it restarts by itself in about two minutes.",
+    oneResets:
+      "All settings are removed. Afterwards the ONU is at 192.168.0.1, user admin, no password.",
+    onePower:
+      "Do not unplug the ONU until it is back, in about two minutes. It cannot start if the update is cut short.",
+    oneWriting:
+      "Version {version} was checked and is being installed. Do not unplug the ONU: it restarts by itself in about two minutes.",
     uploadHint:
       "The update.bin file goes into system {letter}, which is not running now. The running system stays untouched.",
     sending: "Sending… {percent}",
@@ -2136,7 +2140,7 @@ export const en = {
     legendUp: "Upstream (UL)",
     clickHint: "Click any chip to open its page",
     tipFibre: "SC/APC fiber port — open Fiber & Optics",
-    tipBosa: "RTL8290C optical transceiver — open Fiber & Optics",
+    tipBosa: "{optics} optical transceiver — open Fiber & Optics",
     tipBosaSfp: "GN25L95 SFP optical transceiver — open Fiber & Optics",
     sfpHostLane: "Host lane",
     tipGpon: "RTL9601D GPON MAC — open Fiber & OMCI",
@@ -2170,7 +2174,7 @@ export const en = {
   about: {
     community: "Community Edition",
     intro1:
-      "WaveOS is open-source GPON firmware for the Ubiquiti Wave Fiber ONU, with a Realtek RTL9601D (Lexra LX5281 MIPS32). It is built on ReefOS, which is based on BuchOS.",
+      "WaveOS is open-source GPON firmware for the {onu}, with a Realtek RTL9601D (Lexra LX5281 MIPS32). It is built on ReefOS, which is based on BuchOS.",
     intro2:
       "It provides an independent, zero-blob firmware alternative featuring modern Linux 6.18 LTS, a hardware-offloaded GPON stack with OMCI management, open-source GPL-2.0 optical drivers (RTL8290C BOSA & GN25L95 SFP) with per-unit factory calibration loading, full 1GbE/2.5GbE wire-speed switching, and fail-safe dual-bank (A/B) firmware lifecycle management.",
     whyTitle: "What WaveOS adds:",

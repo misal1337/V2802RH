@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { useLive, useTraffic } from "../api/live";
 import picture from "../assets/wave-fiber.webp";
+import { BOARD } from "../lib/board";
 import { dbm } from "../lib/format";
 import { type Lamp, ponLights } from "../lib/lights";
 import { fibre, hostLink } from "../lib/state";
@@ -48,7 +49,13 @@ function useBlink(busy: boolean): boolean {
   return dim;
 }
 
+/** The ONU's picture, with its lights where it shows the front. */
 export function DeviceLights({ className }: { className: string }) {
+  if (BOARD.lights) return <Front className={className} />;
+  return <img src={picture} alt={BOARD.name} className={`block ${className}`} />;
+}
+
+function Front({ className }: { className: string }) {
   const { data: live, isError } = useLive();
   const now = useTraffic().at(-1);
   /* An ONU that does not answer shows nothing. */
@@ -63,7 +70,7 @@ export function DeviceLights({ className }: { className: string }) {
 
   return (
     <span className={`relative block ${className}`}>
-      <img src={picture} alt="Wave Fiber" className="size-full" />
+      <img src={picture} alt={BOARD.name} className="size-full" />
       <svg viewBox="0 0 360 360" className="absolute inset-0 size-full" aria-hidden="true">
         <g fill="#1f1f1f">
           <rect x="165" y="160" width="30" height="22" />

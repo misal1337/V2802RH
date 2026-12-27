@@ -15,6 +15,7 @@ import { ArcGauge, FlashMap, OpticalRangeBar, SharedFiberBar } from "../componen
 import { StatusPanel } from "../components/StatusPanel";
 import { Badge, Card, Figure } from "../components/ui";
 import { useI18n } from "../i18n";
+import { BOARD } from "../lib/board";
 import { dbmText, decimal, duration, integer, percent } from "../lib/format";
 import { oltName } from "../lib/oltName";
 import { Mib, unit } from "../lib/omci";
@@ -324,7 +325,7 @@ export function Overview() {
                   label={t("hardware.gaugeBosaTemp")}
                   valueText={bosaC != null ? decimal(bosaC, 1, lang) : "–"}
                   unit="°C"
-                  sublabel="RTL8290C"
+                  sublabel={BOARD.optics}
                   share={bosaC != null ? Math.min(1, bosaC / 100) : null}
                   tone={bosaTone}
                   minLabel="0 °C"

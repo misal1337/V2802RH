@@ -29,3 +29,9 @@ SPDX-License-Identifier = "GPL-2.0-only"
 path = "web/src/assets/wave-fiber.webp"
 SPDX-FileCopyrightText = "Ubiquiti Inc."
 SPDX-License-Identifier = "LicenseRef-Wave-Fiber-Picture"
+
+# The same of the V2802RH: cut out, and its fibre port made green.
+[[annotations]]
+path = "web/src/assets/v2802rh.webp"
+SPDX-FileCopyrightText = "Guangzhou V-Solution Telecommunication Technology Co., Ltd."
+SPDX-License-Identifier = "LicenseRef-V2802RH-Picture"

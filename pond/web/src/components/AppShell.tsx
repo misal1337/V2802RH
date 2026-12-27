@@ -38,7 +38,7 @@ import { type Key, useI18n } from "../i18n";
 import { useCountdown } from "../lib/countdown";
 import { crashLine, crashWhen, kernelRecord } from "../lib/crash";
 import { clock } from "../lib/format";
-import { useProductName } from "../lib/product";
+import { productTitle, useProductName } from "../lib/product";
 import { reason } from "../lib/read";
 import { THEMES, type Theme, useTheme } from "../lib/theme";
 import { confirmable, trialsToConfirm } from "../lib/trial";
@@ -375,7 +375,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const live = useLive();
   const productName = useProductName(t, live.data?.product);
-  const product = t("app.product", { name: productName });
+  const product = productTitle(t, productName);
   const now = useNow();
 
   /* The words of a restart go once it had its time. */

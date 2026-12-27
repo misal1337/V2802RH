@@ -7,7 +7,7 @@ import type { Dictionary } from "./en";
 
 export const pl: Dictionary = {
   app: {
-    product: "{name} – GPON",
+    product: "{name} – {board}",
     loading: "Wczytywanie…",
   },
   nav: {
@@ -1455,14 +1455,18 @@ export const pl: Dictionary = {
     uploadHintShipped:
       "W systemie {letter} jest firmware, z którym wkładka przyszła: plik update.bin go skasuje. Jeśli możesz chcieć do niego wrócić, najpierw zrób kopię całego flasha.",
     oneRuns: "Działająca wersja: {version}",
-    oneHint: "Nowa wersja zastępuje działającą. ONU najpierw sprawdza cały plik. Pasuje WaveOS dla tego ONU i oprogramowanie producenta.",
+    oneHint:
+      "Nowa wersja zastępuje działającą. ONU najpierw sprawdza cały plik. Pasuje WaveOS dla tego ONU i oprogramowanie producenta.",
     oneReset: "Przywróć też ustawienia fabryczne",
     oneResetHint: "Gdy wyłączone, wszystkie ustawienia zostają.",
     oneFile: "{name} ({size}) zostanie wysłany do ONU.",
     oneKeeps: "Ustawienia pozostaną bez zmian.",
-    oneResets: "Wszystkie ustawienia zostaną usunięte. Potem ONU ma adres 192.168.0.1, użytkownik admin, bez hasła.",
-    onePower: "Nie odłączaj ONU, dopóki nie wróci, przez około dwie minuty. Przerwana aktualizacja uniemożliwi uruchomienie.",
-    oneWriting: "Wersja {version} została sprawdzona i jest instalowana. Nie odłączaj ONU: uruchomi się samo za około dwie minuty.",
+    oneResets:
+      "Wszystkie ustawienia zostaną usunięte. Potem ONU ma adres 192.168.0.1, użytkownik admin, bez hasła.",
+    onePower:
+      "Nie odłączaj ONU, dopóki nie wróci, przez około dwie minuty. Przerwana aktualizacja uniemożliwi uruchomienie.",
+    oneWriting:
+      "Wersja {version} została sprawdzona i jest instalowana. Nie odłączaj ONU: uruchomi się samo za około dwie minuty.",
     uploadHint:
       "Plik update.bin trafia do systemu {letter}, który teraz nie działa. Działający system zostaje nietknięty.",
     sending: "Wysyłanie… {percent}",
@@ -2122,7 +2126,7 @@ export const pl: Dictionary = {
     legendUp: "Wysyłanie (UL)",
     clickHint: "Kliknij układ, aby przejść do jego strony",
     tipFibre: "Port światłowodowy SC/APC — otwórz Światłowód",
-    tipBosa: "Transceiver optyczny RTL8290C — otwórz Światłowód",
+    tipBosa: "Transceiver optyczny {optics} — otwórz Światłowód",
     tipBosaSfp: "Transceiver optyczny SFP GN25L95 — otwórz Światłowód",
     sfpHostLane: "Linia hosta",
     tipGpon: "GPON MAC w RTL9601D — otwórz Światłowód",
@@ -2156,7 +2160,7 @@ export const pl: Dictionary = {
   about: {
     community: "Edycja Społecznościowa",
     intro1:
-      "WaveOS to otwartoźródłowe oprogramowanie GPON dla Ubiquiti Wave Fiber ONU z układem Realtek RTL9601D (MIPS32 Lexra LX5281). Powstało na bazie ReefOS, opartego na BuchOS.",
+      "WaveOS to otwartoźródłowe oprogramowanie GPON dla {onu} z układem Realtek RTL9601D (MIPS32 Lexra LX5281). Powstało na bazie ReefOS, opartego na BuchOS.",
     intro2:
       "Zapewnia niezależną alternatywę bez zamkniętych binariów z nowoczesnym jądrem Linux 6.18 LTS, sprzętowo akcelerowanym stosem GPON z obsługą OMCI, otwartymi sterownikami optycznymi GPL-2.0 (RTL8290C BOSA i GN25L95 SFP) ładującymi fabryczną kalibrację, przełączaniem 1GbE/2.5GbE z pełną prędkością oraz bezpiecznymi aktualizacjami dwubankowymi (A/B).",
     whyTitle: "Co dodaje WaveOS:",

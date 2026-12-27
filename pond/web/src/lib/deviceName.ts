@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 misal1337
 
 /* Words of a device's name that are written in capitals. */
-const CAPITALS = /^(onu|ont|gpon|xgs|pon|sfp|lan|wan|isp|tv)$/;
+const CAPITALS = /^(onu|ont|gpon|xgs|pon|sfp|lan|wan|isp|tv|v2802rh)$/;
 
 /** A host name as a person writes it: "wave-fiber-onu" is "Wave Fiber ONU". */
 export function deviceName(host: string): string {
