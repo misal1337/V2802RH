@@ -11,6 +11,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "prov.h"
 
@@ -87,6 +88,23 @@ int prov_nl_links(const char *links, size_t llen, const char *addrs,
 		  size_t alen, struct prov_buf *out);
 int prov_nl_neighbours(const char *links, size_t llen, const char *neigh,
 		       size_t nlen, struct prov_buf *out);
+/*
+ * A device the stick sees on the line: its MAC, and an address it uses, four
+ * bytes of @ip with @v6 false, or sixteen.
+ */
+struct seen {
+	uint8_t mac[6];
+	bool v6;
+	uint8_t ip[16];
+};
+
+/*
+ * The neighbours of the dump @neigh that answered, with an IPv4 address or a
+ * global IPv6 one, into @out of @cap: how many.
+ */
+size_t prov_nl_seen(const char *neigh, size_t nlen, struct seen *out, size_t cap);
+/* The same, of the kernel's neighbours now; 0 when they cannot be read. */
+size_t prov_seen(struct seen *out, size_t cap);
 int prov_nl_routes(const char *links, size_t llen, const char *routes,
 		   size_t rlen, struct prov_buf *out);
 int prov_nl_onu(const char *links, size_t llen, const char *dev, size_t dlen,

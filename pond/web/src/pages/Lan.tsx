@@ -745,7 +745,9 @@ function DeviceTable({
             ? d.now
               ? t("lan.fixedOn")
               : t("lan.off")
-            : duration(d.left, lang);
+            : d.left > 0
+              ? duration(d.left, lang)
+              : t("lan.typed");
           const moved = d.fixed && d.now && d.now !== d.fixed.ip;
           const key = `${d.lan}:${d.mac}`;
           const v6 = open.includes(key);

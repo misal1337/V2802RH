@@ -68,6 +68,7 @@
 #include "prov.h"
 #include "providers.h"
 
+#include <arpa/inet.h>
 #include <errno.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -638,6 +639,82 @@ static uint32_t be32(const unsigned char *b)
 	return (uint32_t)b[0] << 24 | (uint32_t)b[1] << 16 | (uint32_t)b[2] << 8 | b[3];
 }
 
+/* The devices the stick sees on the line, and which a line of the leases has already. */
+#define SEEN_MAX 512
+static struct seen g_seen[SEEN_MAX];
+static bool g_listed[SEEN_MAX];
+static size_t g_seen_n;
+
+/* The IPv6 addresses of the device @mac, the member ipv6, if it has any. */
+static void pv_seen6(struct prov_buf *out, const unsigned char *mac)
+{
+	char ip[INET6_ADDRSTRLEN];
+	bool any = false;
+
+	for (size_t i = 0; i < g_seen_n; i++) {
+		if (!g_seen[i].v6 || memcmp(g_seen[i].mac, mac, 6) ||
+		    !inet_ntop(AF_INET6, g_seen[i].ip, ip, sizeof(ip)))
+			continue;
+		pv_comma(out);
+		if (!any) {
+			pv_key(out, "ipv6");
+			pv_open(out, '[');
+		}
+		any = true;
+		pv_str(out, ip);
+	}
+	if (any)
+		pv_close(out, ']');
+}
+
+/*
+ * The devices of network @n, the stick at @addr, A.B.C.D/LEN, that use an
+ * address of it without a lease: one typed in on the device.
+ */
+static void pv_typed_of(struct prov_buf *out, int n, const char *addr, bool *first)
+{
+	char ip[16], mac[18];
+	unsigned char own[4];
+	unsigned int len;
+	uint32_t mask;
+
+	if (sscanf(addr, "%15[0-9.]/%u", ip, &len) != 2 || len < 1 || len > 32 ||
+	    inet_pton(AF_INET, ip, own) != 1)
+		return;
+	mask = 0xffffffffu << (32 - len);
+	for (size_t i = 0; i < g_seen_n; i++) {
+		const struct seen *s = &g_seen[i];
+
+		if (s->v6 || g_listed[i] || ((be32(s->ip) ^ be32(own)) & mask) ||
+		    be32(s->ip) == be32(own))
+			continue;
+		g_listed[i] = true;
+		snprintf(mac, sizeof(mac), "%02x:%02x:%02x:%02x:%02x:%02x", s->mac[0],
+			 s->mac[1], s->mac[2], s->mac[3], s->mac[4], s->mac[5]);
+		snprintf(ip, sizeof(ip), "%u.%u.%u.%u", s->ip[0], s->ip[1], s->ip[2], s->ip[3]);
+		if (!*first)
+			pv_comma(out);
+		*first = false;
+		pv_open(out, '{');
+		pv_key(out, "lan");
+		pv_num(out, n);
+		pv_comma(out);
+		pv_key(out, "mac");
+		pv_str(out, mac);
+		pv_comma(out);
+		pv_key(out, "ip");
+		pv_str(out, ip);
+		pv_comma(out);
+		pv_key(out, "name");
+		pv_null(out);
+		pv_comma(out);
+		pv_key(out, "left_s");
+		pv_num(out, 0);
+		pv_seen6(out, s->mac);
+		pv_close(out, '}');
+	}
+}
+
 /* The devices with a lease of network @n, after those of @first. */
 static void pv_leases_of(struct prov_buf *out, int n, time_t now, bool *first)
 {
@@ -658,6 +735,9 @@ static void pv_leases_of(struct prov_buf *out, int n, time_t now, bool *first)
 
 		if (left <= 0 || !be32(l + 4))
 			continue;
+		for (size_t i = 0; i < g_seen_n; i++)
+			if (!g_seen[i].v6 && !memcmp(g_seen[i].mac, l + 8, 6))
+				g_listed[i] = true;
 		snprintf(mac, sizeof(mac), "%02x:%02x:%02x:%02x:%02x:%02x", l[8], l[9],
 			 l[10], l[11], l[12], l[13]);
 		snprintf(ip, sizeof(ip), "%u.%u.%u.%u", l[4], l[5], l[6], l[7]);
@@ -684,6 +764,7 @@ static void pv_leases_of(struct prov_buf *out, int n, time_t now, bool *first)
 		pv_comma(out);
 		pv_key(out, "left_s");
 		pv_num(out, left);
+		pv_seen6(out, l + 8);
 		pv_close(out, '}');
 	}
 }
@@ -691,7 +772,9 @@ static void pv_leases_of(struct prov_buf *out, int n, time_t now, bool *first)
 /*
  * The devices that have an address from the DHCP server of a network set up
  * in the settings in force, the value leases: those of a network removed
- * are no longer its, though udhcpd's file may outlast it.
+ * are no longer its, though udhcpd's file may outlast it. After them the ones
+ * the stick sees use an address of the network without a lease, with no time
+ * left; and each with the IPv6 addresses it uses.
  */
 int prov_leases(struct prov_buf *out)
 {
@@ -703,11 +786,17 @@ int prov_leases(struct prov_buf *out)
 
 	if (rc)
 		return rc;
+	g_seen_n = prov_seen(g_seen, SEEN_MAX);
+	memset(g_listed, 0, sizeof(g_listed));
 	pv_open(out, '[');
 	for (int n = 1; n <= LANS; n++) {
 		snprintf(k, sizeof(k), "LAN%d_CONN", n);
-		if (line_value(text, k, v, sizeof(v)) && *v)
-			pv_leases_of(out, n, now, &first);
+		if (!line_value(text, k, v, sizeof(v)) || !*v)
+			continue;
+		pv_leases_of(out, n, now, &first);
+		snprintf(k, sizeof(k), "LAN%d_ADDRESS", n);
+		if (line_value(text, k, v, sizeof(v)))
+			pv_typed_of(out, n, v, &first);
 	}
 	pv_close(out, ']');
 	return 0;
@@ -1081,6 +1170,34 @@ static void pv_dmzs(struct prov_buf *out, const char *text)
 		pv_close(out, '}');
 	}
 	pv_close(out, ']');
+}
+
+/*
+ * The address of the device @mac that the stick sees it use in network @lan,
+ * the stick at @addr, A.B.C.D/LEN, in @ip: one typed in on the device.
+ */
+static bool typed_ip(const char *addr, const char *mac, char ip[16])
+{
+	unsigned char own[4];
+	char m[18], a[16];
+	unsigned int len;
+
+	if (sscanf(addr, "%15[0-9.]/%u", a, &len) != 2 || len < 1 || len > 32 ||
+	    inet_pton(AF_INET, a, own) != 1)
+		return false;
+	g_seen_n = prov_seen(g_seen, SEEN_MAX);
+	for (size_t i = 0; i < g_seen_n; i++) {
+		const struct seen *s = &g_seen[i];
+
+		snprintf(m, sizeof(m), "%02x:%02x:%02x:%02x:%02x:%02x", s->mac[0], s->mac[1],
+			 s->mac[2], s->mac[3], s->mac[4], s->mac[5]);
+		if (s->v6 || strcasecmp(m, mac) ||
+		    ((be32(s->ip) ^ be32(own)) & (0xffffffffu << (32 - len))))
+			continue;
+		snprintf(ip, 16, "%u.%u.%u.%u", s->ip[0], s->ip[1], s->ip[2], s->ip[3]);
+		return true;
+	}
+	return false;
 }
 
 /* The address the device @mac has now from network @lan's DHCP server, in @ip. */
@@ -1783,7 +1900,7 @@ static int pin(const char *text, int lan, const char *mac, char *change, size_t 
 	       size_t *len, char *err, size_t errcap)
 {
 	static bool used[FIXED_MAX + 1];
-	char m[18], ip[16];
+	char m[18], ip[16], key[32], addr[VALUE_MAX];
 	int k = 0;
 
 	memset(used, 0, sizeof(used));
@@ -1803,7 +1920,9 @@ static int pin(const char *text, int lan, const char *mac, char *change, size_t 
 		snprintf(err, errcap, "all %d fixed addresses are taken", FIXED_MAX);
 		return -EINVAL;
 	}
-	if (!lease_ip(lan, mac, ip)) {
+	snprintf(key, sizeof(key), "LAN%d_ADDRESS", lan);
+	if (!lease_ip(lan, mac, ip) &&
+	    !(line_value(text, key, addr, sizeof(addr)) && typed_ip(addr, mac, ip))) {
 		snprintf(err, errcap, "%s has no address in network %d to keep: give it a fixed one",
 			 mac, lan);
 		return -EINVAL;

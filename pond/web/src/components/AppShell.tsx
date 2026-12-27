@@ -19,10 +19,12 @@ import {
   House,
   KeyRound,
   LogOut,
+  MonitorSmartphone,
   Moon,
   Network,
   RotateCw,
   Settings,
+  Shield,
   ShieldCheck,
   Sun,
   SunMoon,
@@ -64,6 +66,8 @@ interface Section {
   pages: Entry[];
   /** At the foot of the menu. */
   foot?: boolean;
+  /** For a router alone: a bridge has no use for it. */
+  router?: boolean;
 }
 
 /* The pages of a router, which a bridge has no use for; the LAN has a section of its own. */
@@ -72,13 +76,22 @@ const ROUTER: Entry[] = INTERNET_PAGES.filter((p) => p !== "wan" && p !== "lan")
   key: `nav.${p}`,
 }));
 
+/* Of those, the clients and the firewall have an icon of their own. */
+const CLIENTS = ROUTER.filter((p) => p.key === "nav.clients");
+const FIREWALL = ROUTER.filter((p) => p.key === "nav.fw");
+const IN_INTERNET = ROUTER.filter((p) => !CLIENTS.includes(p) && !FIREWALL.includes(p));
+
 /* A board of two LAN ports sets the VLAN on the page of the connections. */
 const VLAN_ON_WAN = BOARD.lanPorts === 2;
 const MAC = { to: "/switch/mac", key: "nav.mac" } as const;
 
 const NAV: Section[] = [
   { key: "nav.overview", icon: House, pages: [{ to: "/", key: "nav.overview" }] },
-  { key: "nav.internet", icon: Globe, pages: [{ to: "/internet/wan", key: "nav.wan" }, ...ROUTER] },
+  {
+    key: "nav.internet",
+    icon: Globe,
+    pages: [{ to: "/internet/wan", key: "nav.wan" }, ...IN_INTERNET],
+  },
   {
     key: "nav.lan",
     icon: Network,
@@ -89,6 +102,8 @@ const NAV: Section[] = [
       ...(VLAN_ON_WAN ? [MAC] : []),
     ],
   },
+  { key: "nav.clients", icon: MonitorSmartphone, pages: CLIENTS, router: true },
+  { key: "nav.fw", icon: Shield, pages: FIREWALL, router: true },
   ...(VLAN_ON_WAN
     ? []
     : [
@@ -228,11 +243,11 @@ function ThemeMenu() {
 }
 
 /* The menu: an icon for each section, its name beside it on hover or focus. */
-function Rail({ here }: { here: Section | undefined }) {
+function Rail({ here, router }: { here: Section | undefined; router: boolean }) {
   const { t } = useI18n();
   return (
     <nav className="z-30 flex shrink-0 gap-1.5 border-base-300 bg-base-100 p-2 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:justify-around max-md:border-t md:w-12.5 md:flex-col md:border-r md:px-[0.4rem] md:pt-3">
-      {NAV.map((x) => {
+      {NAV.filter((x) => router || !x.router || x === here).map((x) => {
         const Icon = x.icon;
         const on = x === here;
         return (
@@ -509,7 +524,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
         </Menu>
       </header>
       <div className="flex min-h-0 flex-1">
-        <Rail here={here} />
+        <Rail here={here} router={router} />
         <main className="min-w-0 flex-1 overflow-auto max-md:pb-14">
           <div
             key={path}

@@ -1229,6 +1229,23 @@ static void test_netlink_network(void)
 	check(strstr(s, "\"address\":\"203.0.113.24\"") != NULL &&
 		      strstr(s, "\"state\":\"stale\"") != NULL,
 	      "the host behind the handed-over address is a neighbour on its VLAN");
+
+	{
+		static const uint8_t glob6[16] = { 0x20, 0x01, 0x0d, 0xb8, [15] = 9 };
+		static const uint8_t own6[16] = { 0xfe, 0x80, [15] = 9 };
+		struct seen got[8];
+		size_t n;
+
+		nlb_neigh(&neigh, T_AF_INET6, 5, T_NUD_STALE, glob6, 16, host);
+		nlb_neigh(&neigh, T_AF_INET6, 5, T_NUD_REACHABLE, own6, 16, host);
+		n = prov_nl_seen((const char *)neigh.buf, neigh.len, got, 8);
+		check(n == 3 && !got[0].v6 && !memcmp(got[0].ip, host_ip, 4) &&
+			      !memcmp(got[0].mac, host, 6) && got[2].v6 &&
+			      !memcmp(got[2].ip, glob6, 16) && !memcmp(got[2].mac, host, 6),
+		      "the devices seen: their IPv4 and global IPv6, not the link's own nor a mapping");
+		check(prov_nl_seen((const char *)neigh.buf, neigh.len, got, 1) == 1,
+		      "no more of them than there is room for");
+	}
 }
 
 static void test_netlink_malformed(void)

@@ -1733,6 +1733,41 @@ int prov_nl_neighbours(const char *links, size_t llen, const char *neigh,
 	return 0;
 }
 
+size_t prov_nl_seen(const char *neigh, size_t nlen, struct seen *out, size_t cap)
+{
+	size_t off = 0, paylen, n = 0;
+	uint16_t type;
+	const char *pay;
+
+	while (n < cap && nl_next_msg(neigh, nlen, &off, &type, &pay, &paylen)) {
+		struct ndmsg nd;
+		struct nl_attrs a;
+		size_t len;
+
+		if (type != RTM_NEWNEIGH || paylen < sizeof(nd))
+			continue;
+		memcpy(&nd, pay, sizeof(nd));
+		if (nd.ndm_family != NL_AF_INET && nd.ndm_family != NL_AF_INET6)
+			continue;
+		if (nd.ndm_state & (NUD_NOARP | NUD_INCOMPLETE | NUD_FAILED))
+			continue;
+		nl_attrs_parse(&a, pay + sizeof(nd), paylen - sizeof(nd));
+		len = nd.ndm_family == NL_AF_INET6 ? 16 : 4;
+		if (!nl_has(&a, NDA_DST) || a.len[NDA_DST] != len || !nl_has(&a, NDA_LLADDR) ||
+		    a.len[NDA_LLADDR] != 6)
+			continue;
+		memset(&out[n], 0, sizeof(out[n]));
+		out[n].v6 = len == 16;
+		memcpy(out[n].ip, a.val[NDA_DST], len);
+		memcpy(out[n].mac, a.val[NDA_LLADDR], 6);
+		/* 2000::/3, the addresses of the internet: not the link's own. */
+		if (out[n].v6 && (out[n].ip[0] & 0xe0) != 0x20)
+			continue;
+		n++;
+	}
+	return n;
+}
+
 static const char *pon_state_name(uint32_t state)
 {
 	static const char *const names[] = {
@@ -2050,6 +2085,13 @@ int prov_nl_onu(const char *links, size_t llen, const char *dev, size_t dlen,
 
 #ifndef __linux__
 
+size_t prov_seen(struct seen *out, size_t cap)
+{
+	(void)out;
+	(void)cap;
+	return 0;
+}
+
 int prov_bridge(struct prov_buf *out)
 {
 	(void)out;
@@ -2337,6 +2379,15 @@ fail:
 	out->buf[mark] = '\0';
 	out->overflow = false;
 	return err;
+}
+
+size_t prov_seen(struct seen *out, size_t cap)
+{
+	size_t len = 0;
+
+	if (nl_dump_family(RTM_GETNEIGH, AF_UNSPEC, 8, nl_other_buf, sizeof(nl_other_buf), &len))
+		return 0;
+	return prov_nl_seen(nl_other_buf, len, out, cap);
 }
 
 int prov_bridge(struct prov_buf *out)
