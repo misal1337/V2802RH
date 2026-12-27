@@ -559,7 +559,7 @@ let hostname = LIVE.hostname ?? "dfp-34x-2c3";
 /* The name the panel shows for the system, which the files handed out are named after. */
 let product = LIVE.product ?? DEFAULT_PRODUCT;
 
-/* The names at Dynamic DNS providers; ?private in the page's address makes the IPv4 one private. */
+/* The names at Dynamic DNS providers. */
 let ddnsNames: DdnsName[] = [
   {
     id: 1,
@@ -579,16 +579,14 @@ let ddnsNames: DdnsName[] = [
   },
 ];
 function ddns(): Ddns {
-  const hidden = typeof location !== "undefined" && location.search.includes("private");
-  const ipv4 = hidden ? "100.64.12.7" : "203.0.113.7";
   return {
     present: true,
     max: 4,
-    conns: [{ id: "pppoe:1", ipv4, ipv4_public: !hidden, ipv6: hidden ? null : "2001:db8:20::1" }],
-    names: ddnsNames.map((x) => ({
-      ...x,
-      v4: hidden && x.v4 ? { ...x.v4, state: "private" as const, what: ipv4 } : x.v4,
-    })),
+    conns: [
+      { id: "pppoe:1", ipv4: "203.0.113.7", ipv4_public: true, ipv6: "2001:db8:20::1" },
+      { id: "ipoe:2", ipv4: "100.64.12.7", ipv4_public: false, ipv6: null },
+    ],
+    names: ddnsNames,
   };
 }
 const upNow = () => LIVE.uptime.up_s + (Date.now() - started) / 1000;

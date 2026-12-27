@@ -17,7 +17,7 @@ import { Badge, Card, Figure } from "../components/ui";
 import { useI18n } from "../i18n";
 import { BOARD } from "../lib/board";
 import { dbmText, decimal, duration, integer, percent } from "../lib/format";
-import { internets, type LanPort } from "../lib/lanPorts";
+import { internets, type LanPort, linkTone } from "../lib/lanPorts";
 import { oltName } from "../lib/oltName";
 import { Mib, unit } from "../lib/omci";
 import {
@@ -235,7 +235,7 @@ export function Overview() {
               icon={<EthernetPort className="size-4" />}
               title={t("overview.sfp")}
               badge={
-                <Badge tone={link.up ? "good" : "bad"}>
+                <Badge tone={linkTone(live, link.up)}>
                   {link.up ? t("sfp.up") : t("sfp.down")}
                 </Badge>
               }

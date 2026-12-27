@@ -21,6 +21,7 @@ import { Badge, Card, Figure, Stat } from "../components/ui";
 import { type Key, useI18n } from "../i18n";
 import { useCountdown } from "../lib/countdown";
 import { bitrate, integer } from "../lib/format";
+import { linkTone } from "../lib/lanPorts";
 import { hostLink, laneMode, linkSpeed, port } from "../lib/state";
 import { MgmtCard } from "./system/Mgmt";
 
@@ -113,9 +114,7 @@ function LaneCard() {
   return (
     <Card
       title={t("sfp.link")}
-      action={
-        <Badge tone={link.up ? "good" : "bad"}>{link.up ? t("sfp.up") : t("sfp.down")}</Badge>
-      }
+      action={<Badge tone={linkTone(live, link.up)}>{link.up ? t("sfp.up") : t("sfp.down")}</Badge>}
     >
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Figure value={linkSpeed(link.speedMbit, lang) ?? "–"} caption={t("sfp.speed")} />

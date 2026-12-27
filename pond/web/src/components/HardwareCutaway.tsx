@@ -19,6 +19,7 @@ import { useI18n } from "../i18n";
 import { BOARD } from "../lib/board";
 import { modelName } from "../lib/boards";
 import { bitrate, dbmText, decimal, integer, percent } from "../lib/format";
+import { linkTone } from "../lib/lanPorts";
 import {
   fibre as fibreView,
   type GemView,
@@ -254,6 +255,7 @@ export function HardwareCutaway({
   const opticalActive = f.rxDbm != null;
   const uplinkActive = f.connected;
   const lanActive = link.up;
+  const portTone = linkTone(live, link.up);
   const socName = "RTL9601D · GPON SoC";
 
   return (
@@ -297,7 +299,7 @@ export function HardwareCutaway({
           to="/switch/sfp"
           name={isSfp ? "SFP SerDes" : "RTL8221B"}
           sub={isSfp ? t("hardware.sfpHostLane") : "2.5GbE PHY"}
-          tone={lanActive ? "good" : "bad"}
+          tone={portTone}
         >
           <b>{linkSpeed(link.speedMbit, lang) ?? "–"}</b>
           {lane ?? "2500Base-X"}
@@ -312,7 +314,7 @@ export function HardwareCutaway({
           to="/switch/sfp"
           name={t("hardware.router")}
           sub={isSfp ? "SFP Host" : "RJ45 LAN"}
-          tone={lanActive ? "good" : "neutral"}
+          tone={lanActive ? portTone : "neutral"}
         >
           <b>{lanActive ? t("sfp.up") : t("sfp.down")}</b>
         </UprightPart>
@@ -363,7 +365,7 @@ export function HardwareCutaway({
                 cx={0}
                 cy={-3.5}
                 r={3.5}
-                fill={lanActive ? "var(--color-success)" : "var(--color-base-300)"}
+                fill={lanActive ? TONE_STROKE[portTone] : "var(--color-base-300)"}
                 filter={lanActive ? "url(#hw-glow)" : undefined}
                 className={lanActive && downBps + upBps > 50_000 ? "hw-led-pulse" : undefined}
               />
@@ -874,7 +876,7 @@ export function HardwareCutaway({
               height={154}
               rx={12}
               fill="var(--color-base-100)"
-              stroke={TONE_STROKE[lanActive ? "good" : "bad"]}
+              stroke={TONE_STROKE[portTone]}
               strokeWidth={1.8}
             />
             {!isSfp && <rect x={964} y={162} width={4} height={60} rx={2} fill="#3b82f6" />}
@@ -890,7 +892,7 @@ export function HardwareCutaway({
             <text x={840} y={214} className="fill-current text-[10.5px] opacity-75">
               {lane ?? "2500Base-X"}
             </text>
-            <circle cx={845} cy={244} r={3.5} fill={TONE_STROKE[lanActive ? "good" : "bad"]} />
+            <circle cx={845} cy={244} r={3.5} fill={TONE_STROKE[portTone]} />
             <text x={854} y={248} className="fill-current text-[10.5px] opacity-80">
               {lanActive ? t("sfp.up") : t("sfp.down")}
             </text>
@@ -951,7 +953,7 @@ export function HardwareCutaway({
               height={116}
               rx={12}
               fill="var(--color-base-100)"
-              stroke={TONE_STROKE[lanActive ? "good" : "neutral"]}
+              stroke={TONE_STROKE[lanActive ? portTone : "neutral"]}
               strokeWidth={1.8}
             />
             <text x={1024} y={158} className="fill-current text-[12px] font-semibold">

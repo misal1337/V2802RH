@@ -587,12 +587,12 @@ name, in a comment of BearSSL's.
 [[allow]]
 gate = "unit-ids"
 rules = ["ipv4-address", "ipv6-address"]
-paths = ["ddnsd/tests/test_ddnsd.c", "onu-utils/tests/kernel/router-ns.sh", "tools/provenance/allowlist.toml"]
+paths = ["ddnsd/tests/test_ddnsd.c", "onu-utils/tests/kernel/router-ns.sh", "pond/tests/test_prov.c", "pond/web/src/lib/ddns.test.ts", "pond/web/src/mocks/handlers.ts", "tools/provenance/allowlist.toml"]
 values = [
   "10.0.0.2", "8.8.8.8", "100.63.0.1", "172.32.0.1", "192.169.0.1", "100.128.0.1", "192.168.1.2",
   "10.9.8.7", "172.16.0.1", "172.31.255.1", "100.64.0.1", "100.127.1.1", "fd00::1",
   "192.168.1.1", "192.168.1.1/24", "192.168.1.10", "192.168.1.10/24", "192.168.1.0", "192.168.1.0/24",
-  "100.64.0.7", "100.64.0.7/24", "192.168.9.2",
+  "100.64.0.7", "100.64.0.7/24", "100.64.12.7", "192.168.9.2",
 ]
 reason = """
 The tests of what is a private address, which ddnsd tells no provider: the

@@ -23,11 +23,26 @@
 #define ENTRIES 4
 #define PUBLIC_FILE "/run/onu-ddns-public"
 
-/* The value of DDNS@id_@key in @text, "" when it has none. */
-static const char *value_of(const char *text, int id, const char *key, char *out, size_t cap)
+/* The comma before what follows in an object or an array, but for the first there. */
+static void item(struct prov_buf *out)
+{
+	char last = !out->overflow && out->len ? out->buf[out->len - 1] : '{';
+
+	if (last != '{' && last != '[')
+		pv_comma(out);
+}
+
+static void key(struct prov_buf *out, const char *k)
+{
+	item(out);
+	pv_key(out, k);
+}
+
+/* The value of DDNS@id_@name in @text, "" when it has none. */
+static const char *value_of(const char *text, int id, const char *name, char *out, size_t cap)
 {
 	char want[32];
-	size_t n = (size_t)snprintf(want, sizeof(want), "DDNS%d_%s=", id, key);
+	size_t n = (size_t)snprintf(want, sizeof(want), "DDNS%d_%s=", id, name);
 
 	out[0] = '\0';
 	for (const char *p = text; *p; p += strcspn(p, "\n"), p += *p == '\n')
@@ -103,15 +118,15 @@ static void lines_up(struct prov_buf *out)
 		snprintf(line, sizeof(line), "%.*s", (int)strcspn(p, "\n"), p);
 		if (sscanf(line, "%15s %15s %47s %*s %159s", id, iface, ip, lans) != 4)
 			continue;
-		pv_comma(out);
+		item(out);
 		pv_open(out, '{');
-		pv_key(out, "id");
+		key(out, "id");
 		pv_str(out, id);
-		pv_key(out, "ipv4");
+		key(out, "ipv4");
 		pv_str(out, ip);
-		pv_key(out, "ipv4_public");
+		key(out, "ipv4_public");
 		pv_bool(out, public4(ip));
-		pv_key(out, "ipv6");
+		key(out, "ipv6");
 		if (address6(six, iface, lans, ip6, sizeof(ip6)))
 			pv_str(out, ip6);
 		else
@@ -127,7 +142,7 @@ static void state_of(struct prov_buf *out, const char *text, int id, const char 
 	char want[16];
 	size_t n = (size_t)snprintf(want, sizeof(want), "%d %s ", id, what);
 
-	pv_key(out, what);
+	key(out, what);
 	for (const char *p = text; *p; p += strcspn(p, "\n"), p += *p == '\n') {
 		char line[512], word[16], addr[64];
 		long long at;
@@ -139,16 +154,16 @@ static void state_of(struct prov_buf *out, const char *text, int id, const char 
 		if (sscanf(line, "%15s %lld %63s%n", word, &at, addr, &used) != 3)
 			break;
 		pv_open(out, '{');
-		pv_key(out, "state");
+		key(out, "state");
 		pv_str(out, word);
-		pv_key(out, "at_s");
+		key(out, "at_s");
 		pv_num(out, at);
-		pv_key(out, "what");
+		key(out, "what");
 		if (strcmp(addr, "-"))
 			pv_str(out, addr);
 		else
 			pv_null(out);
-		pv_key(out, "why");
+		key(out, "why");
 		if (line[used] == ' ' && line[used + 1])
 			pv_str(out, line + used + 1);
 		else
@@ -176,30 +191,30 @@ int prov_ddns(struct prov_buf *out)
 	if (prov_slurp("/run/ddnsd/state", state, sizeof(state), NULL))
 		state[0] = '\0';
 	pv_open(out, '{');
-	pv_key(out, "present");
+	key(out, "present");
 	pv_bool(out, f != NULL);
-	pv_key(out, "max");
+	key(out, "max");
 	pv_num(out, ENTRIES);
-	pv_key(out, "conns");
+	key(out, "conns");
 	lines_up(out);
-	pv_key(out, "names");
+	key(out, "names");
 	pv_open(out, '[');
 	for (int id = 1; id <= ENTRIES; id++) {
 		if (!*value_of(text, id, "SERVICE", v, sizeof(v)))
 			continue;
-		pv_comma(out);
+		item(out);
 		pv_open(out, '{');
-		pv_key(out, "id");
+		key(out, "id");
 		pv_num(out, id);
 		for (size_t k = 0; k < sizeof(keys) / sizeof(*keys); k++) {
-			pv_key(out, keys[k][1]);
+			key(out, keys[k][1]);
 			pv_str(out, value_of(text, id, keys[k][0], v, sizeof(v)));
 		}
-		pv_key(out, "on");
+		key(out, "on");
 		pv_bool(out, strcmp(value_of(text, id, "ON", v, sizeof(v)), "off") != 0);
-		pv_key(out, "pass_set");
+		key(out, "pass_set");
 		pv_bool(out, *value_of(text, id, "PASS_SET", v, sizeof(v)));
-		pv_key(out, "url_set");
+		key(out, "url_set");
 		pv_bool(out, *value_of(text, id, "URL_SET", v, sizeof(v)));
 		state_of(out, state, id, "v4");
 		state_of(out, state, id, "v6");
@@ -221,13 +236,13 @@ static void ddns_stored(void *ctx, int code, const char *output)
 			"the name was not stored: onu-config refused it, or the store is full");
 }
 
-/* The value of the line @key= of @val, or NULL. */
-static const char *line_of(const char *val, const char *key, char *out, size_t cap)
+/* The value of the line @name= of @val, or NULL. */
+static const char *line_of(const char *val, const char *name, char *out, size_t cap)
 {
-	size_t n = strlen(key);
+	size_t n = strlen(name);
 
 	for (const char *p = val; *p; p += strcspn(p, "\n"), p += *p == '\n')
-		if (!strncmp(p, key, n) && p[n] == '=') {
+		if (!strncmp(p, name, n) && p[n] == '=') {
 			snprintf(out, cap, "%.*s", (int)strcspn(p + n + 1, "\r\n"), p + n + 1);
 			return out;
 		}

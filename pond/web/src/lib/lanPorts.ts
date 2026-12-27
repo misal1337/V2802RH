@@ -13,6 +13,7 @@
  */
 
 import type { Live } from "../api/types";
+import { BOARD } from "./board";
 import { ip4, ip4s, net4 } from "./ipv4";
 import { poolFor } from "./pool";
 import {
@@ -26,6 +27,7 @@ import {
   savedIpoes,
   savedSessions,
   sessions,
+  type Tone,
 } from "./state";
 
 export type PortId = 1 | 2;
@@ -124,6 +126,12 @@ export function lanPort(live: Live | undefined, id: PortId): LanPort {
   const bridged = !lan && (id === 1 || (live?.settings?.lans ?? []).some(isBridged));
   if (bridged) return { ...base, ...none, mode: "bridge", up: link && fibre(live).connected };
   return { ...base, ...none, mode: "lan" };
+}
+
+/** The colour of the first port's link: blue for a bridge, up or down, all over the panel. */
+export function linkTone(live: Live | undefined, up: boolean): Tone {
+  if (BOARD.lanPorts === 2 && lanPort(live, 1).mode === "bridge") return "info";
+  return up ? "good" : "bad";
 }
 
 const isBridged = (l: { conn: string }) => l.conn === "bridge";
