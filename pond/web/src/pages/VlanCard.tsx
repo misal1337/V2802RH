@@ -18,6 +18,8 @@ import { Field, SaveState, useChangeState } from "../components/Field";
 import { QueryState } from "../components/Read";
 import { Card } from "../components/ui";
 import { type Key, useI18n } from "../i18n";
+import { BOARD } from "../lib/board";
+import { wans } from "../lib/lanPorts";
 import { lans } from "../lib/state";
 import { routing, type TagMode, tagMode } from "../lib/vlans";
 
@@ -71,7 +73,10 @@ export function VlanCard() {
   const change = usePvidChange();
   const state = useChangeState(change);
   const now = useNow();
-  const router = routing(lans(useLive().data));
+  const live = useLive().data;
+  /* Beside a bridge on one LAN port, the other may route: the VLAN is the bridge's. */
+  const router =
+    BOARD.lanPorts === 2 ? !wans(live).some((w) => w.kind === "bridge") : routing(lans(live));
   const p = pvid.data;
   const own = mgmt.data?.vlan;
   const [pick, setPick] = useState<TagMode | null>(null);

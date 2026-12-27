@@ -7,7 +7,6 @@
  * it, and the live figures show the result at the next poll.
  */
 
-import { decryptBackup, encryptBackup, isEncryptedBackup } from "../lib/backupCrypto";
 import {
   mutationOptions,
   type QueryClient,
@@ -17,16 +16,18 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { decryptBackup, encryptBackup, isEncryptedBackup } from "../lib/backupCrypto";
 import { ApiError, AuthError, lines, OfflineError, request } from "./client";
 import {
   authSessions,
   authSessionsOthers,
+  firmwareCommit,
   firmwareReturn,
   firmwareTry,
-  firmwareCommit,
   getBanks,
   getClock,
   getCrash,
+  getFakeOk,
   getFirmware,
   getIdentity,
   getIptv,
@@ -36,7 +37,6 @@ import {
   getPhone,
   getServiceRules,
   getSfpLane,
-  getFakeOk,
   getSfpPvid,
   getSsh,
   getTls,
@@ -255,6 +255,7 @@ export const useIptvTest = () =>
 export const REFRESH = {
   session: [["live"], ["leases"], ["switch"]],
   ipoe: [["live"], ["leases"], ["switch"]],
+  settings: [["live"], ["leases"], ["switch"]],
   lan: [["live"], ["leases"], ["switch"]],
   /* CONFIRM=1 keeps the changes on trial, REVERT=1 takes back all of them. */
   changes: [["live"], ["sfp_lane"], ["mgmt"], ["service_rules"], ["leases"], ["switch"]],
@@ -329,6 +330,8 @@ const useChange = (id: Change) => useMutation(changeOptions(useQueryClient(), id
 export const useSessionChange = () => useChange("session");
 /** CONFIRM=1 keeps the changes on trial, REVERT=1 takes them all back. */
 export const useChanges = () => useChange("changes");
+/** Any of the data path's settings by their names, all in one change. */
+export const useSettingsChange = () => useChange("settings");
 export const useIpoeChange = () => useChange("ipoe");
 export const useLanChange = () => useChange("lan");
 export const useFixedChange = () => useChange("fixed");
@@ -468,8 +471,7 @@ export const useReturnBank = () => useMutation(returnOptions(useQueryClient()));
 export function commitOptions(qc: QueryClient) {
   return mutationOptions({
     mutationKey: ["firmware", "commit"],
-    mutationFn: ({ secret }: { secret: string }) =>
-      firmwareCommit(withPassword(secret)),
+    mutationFn: ({ secret }: { secret: string }) => firmwareCommit(withPassword(secret)),
     onSuccess: () => void refresh(qc, "commit"),
   });
 }
@@ -498,9 +500,12 @@ export function copyBankOptions(qc: QueryClient) {
         throw new OfflineError();
       }
       if (response.status >= 502 && response.status <= 504) throw new OfflineError();
-      const reply = (await response.json().catch(() => null)) as
-        | { ok?: boolean; error?: string; detail?: string; retry_after?: number }
-        | null;
+      const reply = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        detail?: string;
+        retry_after?: number;
+      } | null;
       if (response.status === 401) throw new AuthError(reply?.error);
       if (!response.ok) {
         throw new ApiError(
@@ -562,7 +567,10 @@ export const useHwOpt = () =>
 export const useHwOptSet = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (arg: { key: "GPON_MCAST_DROP" | "SFP_PAUSE" | "SSH_ENABLED"; on: boolean }) => {
+    mutationFn: async (arg: {
+      key: "GPON_MCAST_DROP" | "SFP_PAUSE" | "SSH_ENABLED";
+      on: boolean;
+    }) => {
       await request("/api/set/hwopt", `${arg.key}=${arg.on ? "1" : "0"}\n`);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["hwopt"] }),
@@ -609,7 +617,6 @@ export const useLogs = (live: boolean) =>
     refetchInterval: live ? 3_000 : false,
     retry: false,
   });
-
 
 /*
  * The keys of the stick's two servers, each change with root's password

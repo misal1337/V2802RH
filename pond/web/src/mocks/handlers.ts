@@ -2034,6 +2034,72 @@ const stick = [
     return HttpResponse.json({ id: "dmz", ok: true });
   }),
 
+  /* The settings by their names, as the port cards write them. */
+  http.post("*/api/set/settings", async ({ request }) => {
+    await delay(500);
+    if (!signedIn) return unauthorized();
+    const by: Record<string, Record<string, string>> = {};
+    for (const [k, v] of Object.entries(kv(await request.text()))) {
+      const m = /^(PPPOE|SESSION|IPOE|LAN)(\d)_(\w+)$/.exec(k);
+      if (!m || v === undefined) continue;
+      const kind = m[1] === "PPPOE" ? "SESSION" : m[1];
+      by[`${kind}${m[2]}`] = { ...by[`${kind}${m[2]}`], [m[3] as string]: v };
+    }
+    for (const [k, v] of Object.entries(by)) {
+      const id = Number(k.at(-1));
+      if (k.startsWith("SESSION")) {
+        if (v.USER === "") settings.sessions = settings.sessions.filter((y) => y.id !== id);
+        else {
+          let x = settings.sessions.find((y) => y.id === id);
+          if (!x) {
+            x = { ...(LIVE.settings.sessions[0] as SessionInfo), id };
+            settings.sessions.push(x);
+          }
+          const { USER, SECRET, ON, ...rest } = v;
+          if (USER) x.user = USER;
+          if (SECRET) x.secret_set = true;
+          if (ON) x.on = ON;
+          for (const [n, y] of Object.entries(rest)) Object.assign(x, { [n.toLowerCase()]: y });
+          const up = x.on !== "off";
+          x.ppp = up ? `ppp${id - 1}` : null;
+          x.ipv4 = up && x.family !== "ipv6" ? `203.0.113.${20 + id}` : null;
+          x.prefix = up && x.family !== "ipv4" ? "2001:db8:1200::/56" : null;
+        }
+      } else if (k.startsWith("IPOE")) {
+        settings.ipoe ??= [];
+        if (v.KIND === "") settings.ipoe = settings.ipoe.filter((y) => y.id !== id);
+        else {
+          let x = settings.ipoe.find((y) => y.id === id);
+          if (!x) {
+            x = ipoe(id, v.KIND === "dhcp" ? "dhcp" : "static", v.VLAN ?? "");
+            settings.ipoe.push(x);
+          }
+          for (const [n, y] of Object.entries(v)) Object.assign(x, { [n.toLowerCase()]: y });
+          x.up = x.on !== "off";
+          x.ipv4 = x.up ? x.address || "198.51.100.80/24" : null;
+        }
+      } else {
+        settings.lans ??= [];
+        let x = settings.lans.find((y) => y.id === id);
+        if (!x) {
+          x = {
+            id,
+            conn: "",
+            vlan: "",
+            address: "",
+            dhcp: "on",
+            pool_from: "",
+            pool_to: "",
+            lease_s: 86_400,
+          };
+          settings.lans.push(x);
+        }
+        for (const [n, y] of Object.entries(v)) Object.assign(x, { [n.toLowerCase()]: y });
+      }
+    }
+    return HttpResponse.json({ id: "settings", ok: true });
+  }),
+
   /* A connection: added to the first free number, changed by ID, removed by KIND=. */
   http.post("*/api/set/ipoe", async ({ request }) => {
     await delay(500);

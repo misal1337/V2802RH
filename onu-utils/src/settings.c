@@ -85,6 +85,8 @@ static const struct {
 	[SET_S_HOST_VLAN] = { "HOST_VLAN", K_HOST_VLAN, "" },
 	/* Name servers instead of those the operator gives. */
 	[SET_S_DNS_SET] = { "DNS_SET", K_ADDRS, "" },
+	/* Off: kept for another day, and not there for anything else. */
+	[SET_S_ON] = { "ON", K_ONOFF, "on" },
 };
 
 /*
@@ -108,6 +110,8 @@ static const struct {
 	[SET_I_ADDRESS6] = { "ADDRESS6", K_CIDR6, "" },
 	[SET_I_GATEWAY6] = { "GATEWAY6", K_IPV6_OPT, "" },
 	[SET_I_PREFIX6] = { "PREFIX6", K_PREFIX6, "" },
+	/* As a session's. */
+	[SET_I_ON] = { "ON", K_ONOFF, "on" },
 };
 
 /*
@@ -1169,10 +1173,16 @@ static const char *down_vlan(const struct settings *s, int n)
 	return *h ? h : s->sval[n][SET_S_VLAN];
 }
 
-/* Whether session @n has an account and is told to hand its address down. */
+/* Whether session @n is set up: it has an account, and is not off. */
+static bool session_on(const struct settings *s, int n)
+{
+	return *s->acct[n].user && strcmp(s->sval[n][SET_S_ON], "off");
+}
+
+/* Whether session @n is set up and told to hand its address down. */
 static bool hands_down(const struct settings *s, int n)
 {
-	return *s->acct[n].user && strcmp(s->sval[n][SET_S_PASS], "off");
+	return session_on(s, n) && strcmp(s->sval[n][SET_S_PASS], "off");
 }
 
 /* Whether session @n carries the family @fam, "ipv4" or "ipv6". */
@@ -1191,10 +1201,10 @@ static bool mgmt(const struct settings *s, const char *v)
 	return *v && vid && (vid == s->mgmt_vlan[0] || vid == s->mgmt_vlan[1]);
 }
 
-/* Whether IPoE connection @n is set up: it has a kind. */
+/* Whether IPoE connection @n is set up: it has a kind, and is not off. */
 static bool ipoe_on(const struct settings *s, int n)
 {
-	return *s->ival[n][SET_I_KIND];
+	return *s->ival[n][SET_I_KIND] && strcmp(s->ival[n][SET_I_ON], "off");
 }
 
 /* Whether IPoE connection @n carries the family @fam, "ipv4" or "ipv6". */
@@ -1279,7 +1289,7 @@ static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
 				 a + 1, sn + 1);
 			return false;
 		}
-		if (!alone && !by_ipoe && !*s->acct[sn].user) {
+		if (!alone && !by_ipoe && !session_on(s, sn)) {
 			snprintf(err, errcap,
 				 "network %d: session %d has no account", a + 1,
 				 sn + 1);
@@ -1394,7 +1404,7 @@ static bool ipoe_coherent(const struct settings *s, char *err, size_t errcap)
 	int conns = 0;
 
 	for (int n = 0; n < SETTINGS_SESSIONS; n++)
-		conns += *s->acct[n].user != '\0';
+		conns += session_on(s, n);
 	for (int n = 0; n < SETTINGS_IPOE; n++)
 		conns += ipoe_on(s, n);
 	if (conns > SETTINGS_CONNS) {
@@ -1473,7 +1483,7 @@ static bool ipoe_coherent(const struct settings *s, char *err, size_t errcap)
 			const char *ma = s->ival[a][SET_I_MAC];
 			const char *mb = s->sval[b][SET_S_MAC];
 
-			if (!ipoe_on(s, a) || !*s->acct[b].user ||
+			if (!ipoe_on(s, a) || !session_on(s, b) ||
 			    strcmp(s->ival[a][SET_I_GEM], s->sval[b][SET_S_GEM]) ||
 			    strcmp(s->ival[a][SET_I_VLAN], s->sval[b][SET_S_VLAN]))
 				continue;
@@ -1747,7 +1757,7 @@ bool settings_coherent(const struct settings *s, char *err, size_t errcap)
 	 * it would carry nothing.
 	 */
 	for (int n = 0; n < SETTINGS_SESSIONS; n++) {
-		if (!*s->acct[n].user)
+		if (!session_on(s, n))
 			continue;
 		if (mgmt(s, s->sval[n][SET_S_VLAN]) || mgmt(s, down_vlan(s, n))) {
 			snprintf(err, errcap,
@@ -1763,7 +1773,7 @@ bool settings_coherent(const struct settings *s, char *err, size_t errcap)
 			const char *ma = s->sval[a][SET_S_MAC];
 			const char *mb = s->sval[b][SET_S_MAC];
 
-			if (!*s->acct[a].user || !*s->acct[b].user ||
+			if (!session_on(s, a) || !session_on(s, b) ||
 			    strcmp(s->sval[a][SET_S_GEM], s->sval[b][SET_S_GEM]) ||
 			    strcmp(s->sval[a][SET_S_VLAN], s->sval[b][SET_S_VLAN]))
 				continue;
@@ -1843,22 +1853,28 @@ size_t settings_format(const struct settings *s, char *out, size_t cap)
 	for (int n = 0; n < SETTINGS_SESSIONS; n++) {
 		if (!*s->acct[n].user)
 			continue;
-		for (int k = 0; k < SETTINGS_NSKEYS; k++)
+		for (int k = 0; k < SETTINGS_NSKEYS; k++) {
+			if (k == SET_S_ON && session_on(s, n))
+				continue;
 			len += (size_t)snprintf(out + (len < cap ? len : cap),
 						len < cap ? cap - len : 0,
 						"SESSION%d_%s=%s\n", n + 1,
 						g_skeys[k].suffix, s->sval[n][k]);
+		}
 	}
 
 	/* A connection's settings are kept while it has a kind. */
 	for (int n = 0; n < SETTINGS_IPOE; n++) {
-		if (!ipoe_on(s, n))
+		if (!*s->ival[n][SET_I_KIND])
 			continue;
-		for (int k = 0; k < SETTINGS_NIKEYS; k++)
+		for (int k = 0; k < SETTINGS_NIKEYS; k++) {
+			if (k == SET_I_ON && ipoe_on(s, n))
+				continue;
 			len += (size_t)snprintf(out + (len < cap ? len : cap),
 						len < cap ? cap - len : 0,
 						"IPOE%d_%s=%s\n", n + 1,
 						g_ikeys[k].suffix, s->ival[n][k]);
+		}
 	}
 
 	/* A network's settings are kept while it has a connection. */

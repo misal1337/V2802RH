@@ -595,19 +595,26 @@ function Routing() {
   );
 }
 
+/** The operator's VLAN, and the table of all; as high as it is: the page scrolls. */
+export function VlanSection() {
+  const { t } = useI18n();
+  return (
+    <div className="shrink-0 pb-4">
+      <VlanCard />
+      <details className="mt-4">
+        <summary className="cursor-pointer text-sm font-medium">{t("vlan.details")}</summary>
+        <p className="my-3 text-sm text-base-content/70">{t("switch.vlanHint")}</p>
+        <Vlans />
+      </details>
+    </div>
+  );
+}
+
 export function VlansPage() {
   const { t } = useI18n();
   return (
     <Page title={t("nav.vlans")} hint={t("vlan.hint")}>
-      {/* As high as it is: the page scrolls, rather than its cards shrink. */}
-      <div className="shrink-0 pb-4">
-        <VlanCard />
-        <details className="mt-4">
-          <summary className="cursor-pointer text-sm font-medium">{t("vlan.details")}</summary>
-          <p className="my-3 text-sm text-base-content/70">{t("switch.vlanHint")}</p>
-          <Vlans />
-        </details>
-      </div>
+      <VlanSection />
     </Page>
   );
 }

@@ -160,6 +160,8 @@ export function registration(r: {
 export const MAX_SESSIONS = 7;
 
 export interface SessionView {
+  /** Kept for another day, and not in use. */
+  off: boolean;
   id: number;
   user: string;
   secretSet: boolean;
@@ -208,8 +210,12 @@ export function downVlan(s: Pick<SessionView, "vlan" | "hostVlan">): string {
   return s.hostVlan === "untagged" ? "" : s.hostVlan || s.vlan;
 }
 
-export function sessions(live: Live | undefined): SessionView[] {
+/** The sessions in use: not those whose settings are only kept (@savedSessions). */
+export const sessions = (live: Live | undefined) => savedSessions(live).filter((x) => !x.off);
+
+export function savedSessions(live: Live | undefined): SessionView[] {
   return (live?.settings?.sessions ?? []).map((x) => ({
+    off: x.on === "off",
     id: x.id,
     user: x.user,
     secretSet: x.secret_set,
@@ -261,6 +267,8 @@ export const MAX_FORWARDS = 96;
 export const MAX_RULES = 96;
 
 export interface IpoeView {
+  /** As a session's. */
+  off: boolean;
   id: number;
   kind: "static" | "dhcp";
   vlan: string;
@@ -285,8 +293,12 @@ export interface IpoeView {
   lease: number | null;
 }
 
-export function ipoes(live: Live | undefined): IpoeView[] {
+/** The connections in use: not those whose settings are only kept (@savedIpoes). */
+export const ipoes = (live: Live | undefined) => savedIpoes(live).filter((x) => !x.off);
+
+export function savedIpoes(live: Live | undefined): IpoeView[] {
   return (live?.settings?.ipoe ?? []).map((x) => ({
+    off: x.on === "off",
     id: x.id,
     kind: x.kind,
     vlan: x.vlan,

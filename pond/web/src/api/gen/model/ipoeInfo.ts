@@ -27,6 +27,8 @@ export interface IpoeInfo {
   address6: string;
   gateway6: string;
   prefix6: string;
+  /** "off" for one whose settings are kept while it is not in use; absent otherwise. */
+  on?: string;
   /**
    * What is in effect: the interface, the addresses with their lengths, the gateway, the name servers.
    * @nullable

@@ -24,6 +24,7 @@ import { OfflineError } from "./api/client";
 import { AppShell } from "./components/AppShell";
 import { Reading } from "./components/Read";
 import { useI18n } from "./i18n";
+import { BOARD } from "./lib/board";
 import { ChannelsPage, FibrePage, IdentityPage, ServicesPage } from "./pages/Fibre";
 import {
   ClientsPage,
@@ -158,7 +159,10 @@ const pages = [
   page("/internet/routes", RoutesPage),
   page("/switch/sfp", SfpPage),
   page("/switch/fibre", FibrePage),
-  page("/switch/vlans", VlansPage),
+  /* A board of two LAN ports has the VLAN beside its connections. */
+  BOARD.lanPorts === 2
+    ? moved("/switch/vlans", () => "/internet/wan")
+    : page("/switch/vlans", VlansPage),
   page("/switch/mac", MacPage),
   page("/switch/stats", Stats),
   page("/operator/services", ServicesPage),

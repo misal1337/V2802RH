@@ -62,6 +62,7 @@ const CHANGED_BY: Record<string, Change[]> = {
     "sfp_pvid",
     "session",
     "ipoe",
+    "settings",
     "lan",
     "changes",
     "fixed",
@@ -76,7 +77,7 @@ const CHANGED_BY: Record<string, Change[]> = {
     "product",
     "identity",
   ],
-  leases: ["session", "ipoe", "lan", "changes"],
+  leases: ["session", "ipoe", "settings", "lan", "changes"],
   banks: ["upload", "try", "return", "commit"],
   firmware: ["upload", "try", "return", "commit"],
   tls: ["mgmt", "tls_key", "tls_certificate", "tls_self_signed"],
@@ -90,8 +91,8 @@ const CHANGED_BY: Record<string, Change[]> = {
   sfp_pvid: ["sfp_pvid"],
   mgmt: ["changes", "mgmt", "sfp_pvid"],
   service_rules: ["changes", "mgmt", "service_rule", "sfp_pvid"],
-  "switch/network": ["session", "ipoe", "lan", "changes", "mgmt"],
-  "switch/bridge": ["session", "ipoe", "lan", "changes", "mgmt"],
+  "switch/network": ["session", "ipoe", "settings", "lan", "changes", "mgmt"],
+  "switch/bridge": ["session", "ipoe", "settings", "lan", "changes", "mgmt"],
 };
 
 /* The reads @change must leave stale, by the table. */

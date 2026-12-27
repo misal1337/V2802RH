@@ -7744,6 +7744,10 @@
             "type": "string",
             "description": "The PPPoE service name asked for; \"\" for any."
           },
+          "on": {
+            "type": "string",
+            "description": "\"off\" for one whose settings are kept while it is not in use; absent otherwise."
+          },
           "family": {
             "$ref": "#/components/schemas/Family"
           },
@@ -7897,6 +7901,10 @@
           },
           "prefix6": {
             "type": "string"
+          },
+          "on": {
+            "type": "string",
+            "description": "\"off\" for one whose settings are kept while it is not in use; absent otherwise."
           },
           "dev": {
             "type": [

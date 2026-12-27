@@ -62,9 +62,9 @@ const struct dos_check DOS_FLOODS[DOS_NFLOODS] = {
 
 static const char *const SESSION_KEYS[] = { "GEM", "VLAN", "MAC", "SERVICE",
 					    "FAMILY", "PASS", "HOST_VLAN",
-					    "DNS_SET" };
+					    "DNS_SET", "ON" };
 static const char *const IPOE_KEYS[] = { "KIND", "GEM", "VLAN", "MAC", "FAMILY", "ADDRESS",
-					 "GATEWAY", "DNS", "ADDRESS6", "GATEWAY6", "PREFIX6" };
+					 "GATEWAY", "DNS", "ADDRESS6", "GATEWAY6", "PREFIX6", "ON" };
 static const char *const LAN_KEYS[] = { "CONN", "VLAN", "ADDRESS", "DHCP", "POOL_FROM",
 					"POOL_TO", "LEASE", "IPV6", "IPV6_SUBNET",
 					"IPV6_MODE", "IPV6_ADDRESS", "PORT" };
@@ -408,7 +408,8 @@ int sessions(int *out)
 	int c = 0;
 
 	for (int n = 1; n <= MAX_SESSIONS; n++)
-		if (nonempty(PATHF(path, "%s/run/onu-pppoe%d", g_root, n)))
+		if (nonempty(PATHF(path, "%s/run/onu-pppoe%d", g_root, n)) &&
+		    strcmp(setting(n, "ON"), "off"))
 			out[c++] = n;
 	return c;
 }
@@ -728,7 +729,7 @@ int ipoes(int *out)
 	int c = 0;
 
 	for (int k = 1; k <= MAX_IPOE; k++)
-		if (*ipoe_setting(k, "KIND"))
+		if (*ipoe_setting(k, "KIND") && strcmp(ipoe_setting(k, "ON"), "off"))
 			out[c++] = k;
 	return c;
 }

@@ -159,6 +159,7 @@ enum settings_skey {
 	SET_S_PASS,
 	SET_S_HOST_VLAN,
 	SET_S_DNS_SET,
+	SET_S_ON,
 	SETTINGS_NSKEYS
 };
 
@@ -175,6 +176,7 @@ enum settings_ikey {
 	SET_I_ADDRESS6,
 	SET_I_GATEWAY6,
 	SET_I_PREFIX6,
+	SET_I_ON,
 	SETTINGS_NIKEYS
 };
 

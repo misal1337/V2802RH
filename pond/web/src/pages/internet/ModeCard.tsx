@@ -30,7 +30,7 @@ import type { Family } from "../../api/types";
 import { Field } from "../../components/Field";
 import { Badge, Card } from "../../components/ui";
 import { useI18n } from "../../i18n";
-import { ip4, net4 } from "../../lib/ipv4";
+import { ip4, net4, withPrefix } from "../../lib/ipv4";
 import { kept } from "../../lib/keep";
 import { poolFor } from "../../lib/pool";
 import { savedWan, type WanKind } from "../../lib/savedWan";
@@ -145,7 +145,9 @@ export function ModeCard() {
   const service = typedService ?? saved.service;
   const family = typedFamily ?? saved.family;
   const pppDns = typedPppDns ?? splitDns(saved.pppDns);
-  const staticAddr = typedAddr ?? saved.address;
+  const typedOrSaved = typedAddr ?? saved.address;
+  /* An address alone is one of a /24. */
+  const staticAddr = withPrefix(typedOrSaved);
   const staticGw = typedGw ?? saved.gateway;
   const staticDns = typedDns ?? splitDns(saved.dns);
   const dhcpDns = typedDhcpDns ?? splitDns(saved.dhcpDns);
@@ -453,9 +455,9 @@ export function ModeCard() {
                 <>
                   <Field
                     label={t("internet.modeStaticIp")}
-                    placeholder="198.51.100.10/24"
+                    placeholder="198.51.100.10"
                     mono
-                    value={staticAddr}
+                    value={typedOrSaved}
                     onInput={(e) => setStaticAddr(e.currentTarget.value)}
                     error={staticAddr !== "" && !staticNet ? t("internet.modeLanIpBad") : undefined}
                   />

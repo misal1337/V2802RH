@@ -34,10 +34,11 @@ import { ConnForm } from "./internet/ConnForm";
 import { ConnList } from "./internet/ConnList";
 import { type Conn, conns, type Kind, room } from "./internet/conns";
 import { ModeCard } from "./internet/ModeCard";
-import { PortCards } from "./internet/PortCards";
 import { useServices } from "./internet/shared";
+import { WanList } from "./internet/WanList";
 import { LanDevices, LanNets, useLanCounts } from "./Lan";
 import { NatSection, useNatCount } from "./Nat";
+import { VlanSection } from "./Switch";
 
 /** Why there are no services: the fibre, or the OLT. */
 function NoServices({ fib }: { fib: FibreView }) {
@@ -96,13 +97,17 @@ function Conns() {
   const shown = open || editing != null;
   /* A bridge has no connections of its own: the router's form makes the first. */
   const routes =
-    list.length > 0 || (BOARD.lanPorts === 1 && lans(live).length > 0) || login != null;
+    BOARD.lanPorts === 1 && (list.length > 0 || lans(live).length > 0 || login != null);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <QueryNote reads={[omci, net]} aside />
       {!l2 && <NoServices fib={fib} />}
-      <div className="shrink-0">{BOARD.lanPorts === 2 ? <PortCards /> : <ModeCard />}</div>
+      <div className="shrink-0">
+        {BOARD.lanPorts === 2 ? <WanList login={login} /> : <ModeCard />}
+      </div>
+      {/* The VLAN of the bridge, on the page of the connections: this board has no page of it. */}
+      {BOARD.lanPorts === 2 && <VlanSection />}
       {routes && (
         <div className={`${withPanel(shown)} shrink-0 xl:h-[40rem] xl:flex-none`}>
           <div className="min-h-0">

@@ -531,6 +531,14 @@ static void test_ipoe(void)
 	      has("IPOE1_DNS=198.51.100.53 2001:db8::53") && has("IPOE1_ADDRESS6=") &&
 	      has("IPOE1_GATEWAY6=") && has("IPOE1_PREFIX6="));
 	CHECK(judge(&s, DHCP2) == 0 && has("IPOE2_KIND=dhcp") && !strstr(g_out, "IPOE1_"));
+	/* One that is off is kept with all it has, and is not there for the rest. */
+	CHECK(judge(&s, STATIC1 "IPOE1_ON=off\n") == 0 && has("IPOE1_ON=off") &&
+	      has("IPOE1_ADDRESS=192.0.2.10/24") && has("IPOE1_GATEWAY=192.0.2.1"));
+	CHECK(judge(&s, STATIC1 "IPOE1_ON=on\n") == 0 && !strstr(g_out, "IPOE1_ON"));
+	CHECK(judge(&s, STATIC1 "IPOE1_ON=maybe\n") == -1);
+	CHECK(judge(&s, STATIC1 "IPOE1_ON=off\nLAN1_CONN=ipoe:1\nLAN1_ADDRESS=10.0.0.1/24\n") ==
+	      -2);
+	CHECK(judge(&s, STATIC1 "LAN1_CONN=ipoe:1\nLAN1_ADDRESS=10.0.0.1/24\n") == 0);
 	/* An empty kind is no connection, and nothing of it is written. */
 	CHECK(judge(&s, STATIC1 "IPOE1_KIND=\n") == 0 && !strstr(g_out, "IPOE1_"));
 	/* Both families, IPv6 typed in too, a link-local gateway among them. */

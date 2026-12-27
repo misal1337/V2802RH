@@ -463,6 +463,19 @@ check 'grep -qx "lan eth1 192.168.0.0/24" "$T/fw.conf" && grep -qx "lan eth0 192
 # Neither port is in the OLT's bridge: omcid leaves it out.
 check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = router ]'
 
+echo "one PPPoE session for both ports, and the static address kept while it is off"
+printf '%s\n' SESSION1_VLAN=100 SESSION1_FAMILY=ipv4 SESSION1_PASS=off IPOE1_KIND=static \
+	IPOE1_VLAN=100 IPOE1_ADDRESS=203.0.113.20/24 IPOE1_GATEWAY=203.0.113.1 IPOE1_ON=off \
+	LAN1_CONN=pppoe:1 LAN1_ADDRESS=192.168.0.1/24 LAN1_DHCP=on LAN1_LEASE=3600 \
+	LAN2_CONN=pppoe:1 LAN2_ADDRESS=192.168.10.1/24 LAN2_DHCP=on LAN2_LEASE=3600 LAN2_PORT=eth1 \
+	>"$ONU_ROOT/run/onu.conf"
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'has nets "rule: src=192.168.0.0/24 lookup=101"'
+check 'has nets "rule: src=192.168.10.0/24 lookup=101"'
+check 'has ses1 "interface ses1: device=wan100 proto=pppoed session=1 family=ipv4 pass=0 defaultroute=1"'
+check '[ ! -e "$ONU_ROOT/run/ipoe/1" ] && ! part ipoe-1 2>/dev/null | grep -q "device=wan100"'
+
 echo "the first port in the OLT's bridge and a network on the second, in one VLAN"
 mkdir -p "$ONU_ROOT/sys/class/net/eth1" "$ONU_ROOT/proc/sys/net/ipv4/conf/all"
 for k in tcp_fwmark_accept fwmark_reflect; do

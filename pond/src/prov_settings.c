@@ -406,15 +406,24 @@ static bool ipoe_on(const char *text, int n)
 	return line_value(text, k, v, sizeof(v)) && *v;
 }
 
-/* The connections of @text, of every kind: sessions with an account and IPoE. */
+/* Whether connection @n, of @kind SESSION or IPOE, is kept in @text and off. */
+static bool conn_off(const char *text, const char *kind, int n)
+{
+	char k[32], v[VALUE_MAX];
+
+	snprintf(k, sizeof(k), "%s%d_ON", kind, n);
+	return line_value(text, k, v, sizeof(v)) && !strcmp(v, "off");
+}
+
+/* The connections of @text that are not off: sessions with an account and IPoE. */
 static int conns_of(const char *text, const struct account acct[SESSIONS])
 {
 	int n = 0;
 
-	for (int i = 0; i < SESSIONS; i++)
-		n += *acct[i].user != '\0';
+	for (int i = 1; i <= SESSIONS; i++)
+		n += *acct[i - 1].user && !conn_off(text, "SESSION", i);
 	for (int i = 1; i <= IPOE; i++)
-		n += ipoe_on(text, i);
+		n += ipoe_on(text, i) && !conn_off(text, "IPOE", i);
 	return n;
 }
 
@@ -476,6 +485,8 @@ static void pv_ipoe(struct prov_buf *out, const char *text, const char *st)
 		pv_ipoe_field(out, text, n, "ADDRESS6", "address6");
 		pv_ipoe_field(out, text, n, "GATEWAY6", "gateway6");
 		pv_ipoe_field(out, text, n, "PREFIX6", "prefix6");
+		if (conn_off(text, "IPOE", n))
+			pv_ipoe_field(out, text, n, "ON", "on");
 		pv_ipoe_fact(out, st, n, "dev", "dev");
 		pv_ipoe_fact(out, st, n, "gem", "gem_dev");
 		snprintf(key, sizeof(key), "ipoe.%d.ipv4", n);

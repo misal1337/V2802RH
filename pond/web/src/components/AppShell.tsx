@@ -35,6 +35,7 @@ import { AuthError, OfflineError } from "../api/client";
 import { useChanges, useCrash, useRestart } from "../api/config";
 import { useLive } from "../api/live";
 import { type Key, useI18n } from "../i18n";
+import { BOARD } from "../lib/board";
 import { useCountdown } from "../lib/countdown";
 import { crashLine, crashWhen, kernelRecord } from "../lib/crash";
 import { clock } from "../lib/format";
@@ -71,6 +72,10 @@ const ROUTER: Entry[] = INTERNET_PAGES.filter((p) => p !== "wan" && p !== "lan")
   key: `nav.${p}`,
 }));
 
+/* A board of two LAN ports sets the VLAN on the page of the connections. */
+const VLAN_ON_WAN = BOARD.lanPorts === 2;
+const MAC = { to: "/switch/mac", key: "nav.mac" } as const;
+
 const NAV: Section[] = [
   { key: "nav.overview", icon: House, pages: [{ to: "/", key: "nav.overview" }] },
   { key: "nav.internet", icon: Globe, pages: [{ to: "/internet/wan", key: "nav.wan" }, ...ROUTER] },
@@ -81,16 +86,18 @@ const NAV: Section[] = [
       { to: "/internet/lan", key: "nav.lan" },
       { to: "/switch/sfp", key: "nav.sfp" },
       { to: "/switch/stats", key: "nav.stats" },
+      ...(VLAN_ON_WAN ? [MAC] : []),
     ],
   },
-  {
-    key: "nav.vlans",
-    icon: Tags,
-    pages: [
-      { to: "/switch/vlans", key: "nav.vlans" },
-      { to: "/switch/mac", key: "nav.mac" },
-    ],
-  },
+  ...(VLAN_ON_WAN
+    ? []
+    : [
+        {
+          key: "nav.vlans" as const,
+          icon: Tags,
+          pages: [{ to: "/switch/vlans", key: "nav.vlans" as const }, MAC],
+        },
+      ]),
   {
     key: "nav.identity",
     icon: Fingerprint,
