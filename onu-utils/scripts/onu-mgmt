@@ -72,6 +72,11 @@ field() {
 	sed -n "s/^$1=//p" "$2" 2>/dev/null | head -n 1
 }
 
+# Whether the board has a second LAN port.
+two_ports() {
+	[ -d "$ROOT/sys/class/net/eth1" ]
+}
+
 uptime_s() {
 	cut -d. -f1 "$ROOT/proc/uptime"
 }
@@ -100,14 +105,19 @@ address_ok() {
 # the SFP port's way in its frames go to the CPU alone, on the PON's they are
 # dropped. So the VLAN stays between the host side and the stick: the network
 # behind the PON never sees it and never reaches it.
+# onu-nl gives the second port those of the first, but not while one of the two
+# is routed.
 rules_add() {
 	onu-nl filter add eth0 pref "$2" vlan "$1" hw trap &&
-		onu-nl filter add pon pref "$2" vlan "$1" hw drop
+		onu-nl filter add pon pref "$2" vlan "$1" hw drop || return 1
+	[ -e "$RUN/onu-routed-port" ] && two_ports || return 0
+	onu-nl clsact add eth1 && onu-nl filter add eth1 pref "$2" vlan "$1" hw trap
 }
 
 rules_del() {
 	onu-nl filter del eth0 pref "$1" 2>/dev/null
 	onu-nl filter del pon pref "$1" 2>/dev/null
+	! two_ports || onu-nl filter del eth1 pref "$1" 2>/dev/null
 	return 0
 }
 
@@ -140,8 +150,9 @@ vlan_of_settings() {
 
 # A management VLAN as a device of netifd: the VLAN $2 on sfp, named $1, with
 # IPv6, which an interface made after the boot has only when given it.
+# On the port $3, the first without it.
 dev_conf() {
-	printf "config device\n\toption type '8021q'\n\toption ifname 'eth0'\n"
+	printf "config device\n\toption type '8021q'\n\toption ifname '%s'\n" "${3:-eth0}"
 	printf "\toption vid '%s'\n\toption name '%s'\n\toption ipv6 '1'\n\n" "$2" "$1"
 }
 
@@ -199,6 +210,17 @@ gateway_ok() {
 	}'
 }
 
+# The pair on the second LAN port as well, so that the page answers on either:
+# the address $2 of the interface $1 on the device mgmtb, alone, without a route
+# to its network, which the first port has. What comes in there is marked
+# ("mark2" of onu-fw's guard), and its answers go out there by a table of the
+# mark's own.
+second_conf() {
+	iface_conf "${1}b" mgmtb "${2%/*}/32"
+	printf "config route\n\toption interface '%sb'\n\toption target '%s'\n" "$1" "$2"
+	printf "\toption table '131'\n\n"
+}
+
 # The pairs as netifd's part "mgmt": the one in use and, while a change
 # waits, the new one. Each pair is an interface of its own, named once
 # (NAME), so that netifd, which takes an interface down and up again when
@@ -215,6 +237,14 @@ net_apply() {
 		gateway_conf "$(field NAME "$STATE")" "$(field PREF "$STATE")" \
 			"$(field GATEWAY "$STATE")" "$(field ADDRESS "$STATE")" main
 		[ -z "$data" ] || iface_conf data eth0 "$data"
+		if two_ports; then
+			dev_conf mgmtb "$(field VLAN "$STATE")" eth1
+			second_conf "$(field NAME "$STATE")" "$(field ADDRESS "$STATE")"
+			printf "config rule\n\toption mark '0x4e'\n\toption priority '90'\n"
+			printf "\toption lookup '131'\n\n"
+			[ ! -r "$PENDING" ] || [ "$(field IFACE "$PENDING")" != "$(field IFACE "$STATE")" ] ||
+				second_conf "$(field NAME "$PENDING")" "$(field ADDRESS "$PENDING")"
+		fi
 		if [ -r "$PENDING" ]; then
 			[ "$(field IFACE "$PENDING")" = "$(field IFACE "$STATE")" ] ||
 				dev_conf "$(field IFACE "$PENDING")" "$(field VLAN "$PENDING")"

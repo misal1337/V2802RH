@@ -51,14 +51,16 @@ static bool cidr4_overlap(const char *a, const char *b);
  */
 #define TWIN_TABLE "130"
 #define TWIN_MARK "0x4d"
+/* The table of the networks' own port then, whatever order the routes came in. */
+#define TWIN_NETS "132"
 
 /*
  * Whether the management address stays on the host link beside a network of
- * the second port with the same addresses: the first port is in the OLT's
- * bridge, and the page answers there too, so that no choice of the ports locks
+ * one port with the same addresses: the other port is in the OLT's bridge,
+ * and the page answers there too, so that no choice of the ports locks
  * anybody out. What comes in by the management interface is marked, and what
- * answers a mark goes out by the table of that interface alone, as the main
- * table's route leads to the second port.
+ * answers a mark goes out by the table of that interface alone; the rest goes
+ * to the network's port (TWIN_NETS).
  */
 bool mgmt_twin(void)
 {
@@ -66,7 +68,7 @@ bool mgmt_twin(void)
 	int l[MAX_LANS], c = lans(l);
 
 	PATHF(path, "%s/run/onu-mgmt", g_root);
-	if (strcmp(routed_port(), "eth1") || !state_field(path, "ADDRESS", mgmt) || !*mgmt)
+	if (!*routed_port() || !state_field(path, "ADDRESS", mgmt) || !*mgmt)
 		return false;
 	for (int i = 0; i < c; i++)
 		if (is_port(lan_if(l[i], ifn)) &&
@@ -75,8 +77,11 @@ bool mgmt_twin(void)
 	return false;
 }
 
-/* The kernel's part of it: an answer takes the mark of what it answers. */
-static void twin_marks(bool on)
+/*
+ * The kernel's part of it, on a board of two ports: an answer takes the mark
+ * of what it answers. The page is on the second port by it too (onu-mgmt).
+ */
+void twin_marks(void)
 {
 	static const char *const keys[] = { "tcp_fwmark_accept", "fwmark_reflect" };
 	char path[PATH_MAX];
@@ -84,7 +89,7 @@ static void twin_marks(bool on)
 	for (size_t i = 0; i < ARRAY_SIZE(keys); i++) {
 		PATHF(path, "%s/proc/sys/net/ipv4/%s", g_root, keys[i]);
 		if (exists(path))
-			write_line(path, on ? "1" : "0");
+			write_line(path, "1");
 	}
 }
 
@@ -158,20 +163,20 @@ void lans_net(void)
 
 	if (!c) {
 		run(0, "onu-net", "del", "nets", NULL);
-		twin_marks(false);
 		return;
 	}
-	twin_marks(mgmt_twin());
 	if (mgmt_twin()) {
-		char path[PATH_MAX], mgmt[VAL], host[VAL];
+		char path[PATH_MAX], mgmt[VAL], host[VAL], name[VAL];
 		uint32_t mask;
 
 		PATHF(path, "%s/run/onu-mgmt", g_root);
 		state_field(path, "ADDRESS", mgmt);
+		if (!state_field(path, "NAME", name) || !*name)
+			copy_val(name, "mgmt");
 		mask = len_mask(addr_len(mgmt));
 		buf_puts(&b, "config rule\n\toption mark '" TWIN_MARK "'\n");
 		buf_puts(&b, "\toption priority '90'\n\toption lookup '" TWIN_TABLE "'\n\n");
-		buf_puts(&b, "config route\n\toption interface 'mgmt'\n");
+		buf_printf(&b, "config route\n\toption interface '%s'\n", name);
 		buf_printf(&b, "\toption target '%s/%ld'\n\toption table '" TWIN_TABLE "'\n\n",
 			   num_ip(ip_num(addr_only(mgmt, host)) & mask, net), addr_len(mgmt));
 	}
@@ -199,6 +204,15 @@ void lans_net(void)
 				   lan_setting(l[i], "ADDRESS"), was);
 		else
 			buf_printf(&b, "\toption ipaddr '%s'\n\n", lan_setting(l[i], "ADDRESS"));
+		if (is_port(ifn) && mgmt_twin()) {
+			buf_printf(&b, "config rule\n\toption dest '%s'\n\toption priority '91'\n",
+				   lan_net(l[i], net));
+			buf_puts(&b, "\toption lookup '" TWIN_NETS "'\n\n");
+			buf_printf(&b,
+				   "config route\n\toption interface 'net%d'\n\toption target '%s'\n",
+				   l[i], net);
+			buf_puts(&b, "\toption table '" TWIN_NETS "'\n\n");
+		}
 		if (!lan_alone(l[i]))
 			buf_printf(&b, "config rule\n\toption src '%s'\n\toption lookup '%s'\n\n",
 				   lan_net(l[i], net),
@@ -450,7 +464,7 @@ void lan_mgmt_sync(bool active)
 
 	PATHF(marker, "%s/run/onu-mgmt-suppressed", g_root);
 	PATHF(mgmt_path, "%s/run/onu-mgmt", g_root);
-	/* On the second port alone it has not to go (mgmt_twin()). */
+	/* With the other port in the OLT's bridge it has not to go (mgmt_twin()). */
 	if (state_field(mgmt_path, "ADDRESS", mgmt_addr) && *mgmt_addr && !mgmt_twin()) {
 		for (int i = 0; i < c; i++) {
 			if (is_port(lan_if(l[i], ifn))) {

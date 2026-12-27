@@ -205,33 +205,34 @@ rules_off() {
 # The rules of the PVID $1 of the stick's own: the software's first, then
 # the switch's trap.
 rules_on() {
-	# The stick's own VLANs are on the first port: the second's untagged frames
-	# lead nowhere until they are a service's.
-	if [ "$(bridged)" = eth1 ]; then
+	# The stick's own VLANs but management's are on the first port alone: the
+	# second's untagged frames lead nowhere until they are a service's.
+	p=$(bridged)
+	if [ "$p" = eth1 ] && [ "$1" != "$(field VLAN "$MGMT")" ]; then
 		onu-nl clsact add eth1 &&
 			onu-nl filter add eth1 pref "$PVID_TRAP" untagged hw drop
 		return
 	fi
-	onu-nl clsact add eth0 &&
-		onu-nl filter add eth0 pref "$PVID_PUSH" untagged sw push "$1" &&
-		onu-nl filter add eth0 pref "$PVID_PRIO" vlan 0 sw modify "$1" &&
-		onu-nl filter add eth0 egress pref "$PVID_POP" vlan "$1" sw pop &&
-		onu-nl filter add eth0 pref "$PVID_TRAP" untagged hw trap
+	onu-nl clsact add "$p" &&
+		onu-nl filter add "$p" pref "$PVID_PUSH" untagged sw push "$1" &&
+		onu-nl filter add "$p" pref "$PVID_PRIO" vlan 0 sw modify "$1" &&
+		onu-nl filter add "$p" egress pref "$PVID_POP" vlan "$1" sw pop &&
+		onu-nl filter add "$p" pref "$PVID_TRAP" untagged hw trap
 }
 
 # The rules that keep the management address answering untagged while the
-# untagged frames are a service's.
+# untagged frames are a service's, on the port in the OLT's bridge.
 rules_page() {
-	[ "$(bridged)" = eth0 ] || return 0
+	p=$(bridged)
 	vlan=$(field VLAN "$MGMT")
 	address=$(field ADDRESS "$MGMT")
 	address=${address%/*}
 	valid "$vlan" && [ -n "$address" ] || return 1
-	onu-nl clsact add eth0 &&
-		onu-nl filter add eth0 pref "$PVID_PUSH" dst "$address" sw push "$vlan" &&
-		onu-nl filter add eth0 pref "$PVID_PRIO" arp "$address" sw push "$vlan" &&
-		onu-nl filter add eth0 egress pref "$PVID_POP" vlan "$vlan" sw pop &&
-		onu-nl filter add eth0 pref "$PVID_TRAP" dst "$address" hw trap
+	onu-nl clsact add "$p" &&
+		onu-nl filter add "$p" pref "$PVID_PUSH" dst "$address" sw push "$vlan" &&
+		onu-nl filter add "$p" pref "$PVID_PRIO" arp "$address" sw push "$vlan" &&
+		onu-nl filter add "$p" egress pref "$PVID_POP" vlan "$vlan" sw pop &&
+		onu-nl filter add "$p" pref "$PVID_TRAP" dst "$address" hw trap
 }
 
 # The PVID $1 in force: recorded for omcid, and the rules of the stick's own
@@ -674,10 +675,13 @@ rules_there() {
 	if [ -n "$port" ]; then
 		have=" $(onu-nl filter prefs "$port" 2>/dev/null | tr '\n' ' ')"
 		case $have in *" $PVID_TRAP "*) ;; *) return 1 ;; esac
-		[ "$port" = eth1 ] || return 0
 	fi
-	have=" $(onu-nl filter prefs eth0 2>/dev/null | tr '\n' ' ')"
+	have=" $(onu-nl filter prefs "$(bridged)" 2>/dev/null | tr '\n' ' ')"
 	want="$PVID_TRAP $PVID_PUSH $PVID_PRIO"
+	# A VLAN of the stick's that the second port has not: its drop alone.
+	vid=$(field PVID "$STATE")
+	[ "$port" != eth0 ] || [ "$vid" = 1 ] || [ "$vid" = "$(field VLAN "$MGMT")" ] ||
+		! stick_vlan "$vid" || want=$PVID_TRAP
 	[ ! -e "$RUN/onu-pvid-hgu" ] || want=$PVID_TRAP
 	for p in $want; do
 		case $have in *" $p "*) ;; *) return 1 ;; esac
@@ -720,6 +724,8 @@ announce() {
 	address=$(field ADDRESS "$MGMT")
 	[ -n "$dev" ] && [ -n "$address" ] || return 0
 	arping -U -c 1 -w 1 -I "$dev" "${address%/*}" >/dev/null 2>&1 &
+	[ "$dev" != eth0 ] && [ -d "$ROOT/sys/class/net/mgmtb" ] || return 0
+	arping -U -c 1 -w 1 -I mgmtb "${address%/*}" >/dev/null 2>&1 &
 }
 
 # One look: the VLANs of the OLT, once enough looks in a row agree on them.

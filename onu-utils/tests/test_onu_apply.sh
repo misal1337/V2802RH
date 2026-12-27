@@ -484,7 +484,18 @@ check 'logged "link add vlan omcibr0 wan100 100"'
 check '[ ! -e "$ONU_ROOT/run/onu-mgmt-suppressed" ] && grep -qx "mark mgmt" "$T/guard.conf"'
 check 'has nets "rule: mark=0x4d priority=90 lookup=130"'
 check 'has nets "route: interface=mgmt target=192.168.0.0/24 table=130"'
+check 'has nets "route: interface=net1 target=192.168.0.0/24 table=132"'
+check 'grep -qx "mark2 mgmtb" "$T/guard.conf"'
 check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv4/tcp_fwmark_accept")" = 1 ]'
+
+echo "the second port in the OLT's bridge and a network on the first"
+sed -i 's/LAN1_PORT=eth1/LAN1_PORT=eth0/' "$ONU_ROOT/run/onu.conf"
+echo LAN2_CONN=bridge >>"$ONU_ROOT/run/onu.conf"
+echo LAN2_PORT=eth1 >>"$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '[ "$(head -n 1 "$ONU_ROOT/run/onu-routed-port")" = eth0 ]'
+check '[ ! -e "$ONU_ROOT/run/onu-mgmt-suppressed" ] && grep -qx "mark2 mgmtb" "$T/guard.conf"'
+check 'has nets "route: interface=net1 target=192.168.0.0/24 table=132"'
 
 echo "a LAN port that goes nowhere, beside the OLT's bridge"
 mv "$ONU_ROOT/run/onu-pppoe1" "$T/account"

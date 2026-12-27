@@ -1307,12 +1307,14 @@ int fw_guard_line(struct fw_guard *g, const char *line, char *err, size_t errcap
 		g->mgmt[g->nmgmt++] = m;
 		return 0;
 	}
-	if (n == 2 && !strcmp(word, "mark")) {
-		if (*g->mark || !ifname_ok(a)) {
+	if (n == 2 && (!strcmp(word, "mark") || !strcmp(word, "mark2"))) {
+		char *mark = g->mark[word[4] == '2'];
+
+		if (*mark || !ifname_ok(a)) {
 			snprintf(err, errcap, "%.40s: no interface to mark", line);
 			return -1;
 		}
-		memcpy(g->mark, a, strlen(a) + 1);
+		memcpy(mark, a, strlen(a) + 1);
 		return 0;
 	}
 	if (n == 3 && !strcmp(word, "data")) {
@@ -1361,15 +1363,13 @@ static struct nlmsghdr *guard_rule(struct batch *bt, const char *chain,
 	return nlh;
 }
 
-/* What comes in by @ifname marked, before it is routed. */
-static void mark_in(struct batch *bt, const char *ifname)
+/* What comes in by @ifname marked with @mark, before it is routed. */
+static void mark_in(struct batch *bt, const char *ifname, uint32_t mark)
 {
-	static const uint32_t mark = FW_MGMT_MARK;
 	struct nlattr *exprs;
 	struct nlmsghdr *nlh;
 	struct expr e;
 
-	chain(bt, MARKS, "filter", NF_INET_PRE_ROUTING, MARKS_PRIORITY, NF_ACCEPT);
 	nlh = rule_begin(bt, MARKS, &exprs);
 	ifname_is(nlh, NFT_META_IIFNAME, ifname, false);
 	immediate(nlh, NFT_REG_1, &mark, sizeof(mark));
@@ -1525,8 +1525,11 @@ size_t fw_guard_batch(const struct fw_guard *g, char *buf, size_t cap, uint32_t 
 	table(&bt);
 	chain(&bt, INPUT, "filter", NF_INET_LOCAL_IN, 0, NF_DROP);
 	chain(&bt, FORWARD, "filter", NF_INET_FORWARD, GUARD_FORWARD_PRIORITY, NF_ACCEPT);
-	if (*g->mark)
-		mark_in(&bt, g->mark);
+	if (*g->mark[0] || *g->mark[1])
+		chain(&bt, MARKS, "filter", NF_INET_PRE_ROUTING, MARKS_PRIORITY, NF_ACCEPT);
+	for (uint32_t i = 0; i < 2; i++)
+		if (*g->mark[i])
+			mark_in(&bt, g->mark[i], FW_MGMT_MARK + i);
 	take_all(&bt, &lo);
 	for (int i = 0; i < g->nmgmt; i++)
 		take_all(&bt, &g->mgmt[i]);

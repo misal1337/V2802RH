@@ -551,6 +551,9 @@ EOF
 	guard "mark mgmt\n"
 	check '[ $rc -eq 0 ] && ghas "type filter hook prerouting priority mangle; policy accept;"'
 	check 'ghas "iifname \"mgmt\" meta mark set 0x0000004d"'
+	guard "mark mgmt\nmark2 mgmtb\n"
+	check '[ $rc -eq 0 ] && ghas "iifname \"mgmt\" meta mark set 0x0000004d" &&
+		ghas "iifname \"mgmtb\" meta mark set 0x0000004e"'
 	guard ""
 	check '! gtable | grep -q prerouting'
 

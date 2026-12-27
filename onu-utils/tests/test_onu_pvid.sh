@@ -97,10 +97,12 @@ echo eth0 >"$ONU_ROOT/run/onu-pvid-port"
 : >"$LOG"
 run rules
 check '[ $rc -eq 0 ] && logged "onu-nl filter del eth1 pref 3" && logged "onu-nl filter add eth0 pref 3 untagged hw trap"'
-check '! grep -q "add eth1" "$LOG"'
-# A PVID of the stick's own leads nowhere on the second port.
+# The page answers on the port in the bridge, the second as well.
+check 'logged "onu-nl filter add eth1 pref 3 dst 198.51.100.2 hw trap"'
+check 'logged "onu-nl filter add eth1 pref 5 arp 198.51.100.2 sw push 4094"'
+: >"$LOG"
 run runtime 4094
-check 'logged "onu-nl filter add eth1 pref 3 untagged hw drop"'
+check 'logged "onu-nl filter add eth1 pref 4 untagged sw push 4094" && logged "onu-nl filter add eth1 pref 3 untagged hw trap"'
 teardown
 
 echo "a VLAN device of the stick's on eth0 is its own; a service's VLAN is omcid's"

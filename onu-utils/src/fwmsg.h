@@ -474,13 +474,14 @@ struct fw_gif {
 	bool mgmt;
 };
 
-/* The mark of what comes in by @mark of a guard, which onu-apply routes by. */
+/* The mark of what comes in by the first @mark of a guard, the second's one more. */
 #define FW_MGMT_MARK 0x4du
 
 /**
  * struct fw_guard - What the guard is made of.
  * @mgmt: the management interfaces, @nmgmt of them
- * @mark: the management interface what comes in by is marked, or empty
+ * @mark: the management interfaces what comes in by is marked, on the first
+ *	port and on the second; empty for none
  * @data_if: the host link, when @data
  * @data: the address on it, in host order; 0 for none
  * @gif: the other interfaces whose programs take something, @ngifs of them
@@ -490,7 +491,7 @@ struct fw_gif {
 struct fw_guard {
 	struct fw_out mgmt[FW_MGMTS_MAX];
 	int nmgmt;
-	char mark[FW_IFNAMSIZ];
+	char mark[2][FW_IFNAMSIZ];
 	char data_if[FW_IFNAMSIZ];
 	uint32_t data;
 	struct fw_gif gif[FW_GUARD_IFS_MAX];

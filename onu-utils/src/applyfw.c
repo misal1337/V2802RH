@@ -544,10 +544,21 @@ void guard_fw(void)
 	int s[MAX_SESSIONS], cs = sessions(s), l[MAX_LANS], cl = lans(l);
 
 	buf_puts(&b, "mgmt mgmt*\n");
-	if (cl && mgmt_twin())
-		buf_puts(&b, "mark mgmt\n");
 	cat(PATHF(path, "%s/run/onu-mgmt", g_root), &text);
 	words_lines(&lines, buf_str(&text));
+	if (cl && mgmt_twin()) {
+		const char *iface = "mgmt";
+
+		for (size_t i = 0; i < lines.n; i++)
+			if (starts(lines.v[i], "IFACE=") && lines.v[i][6])
+				iface = lines.v[i] + 6;
+		buf_printf(&b, "mark %s\n", iface);
+	}
+	/* The page on the second port, onu-mgmt's mgmtb. */
+	if (exists(PATHF(path, "%s/sys/class/net/eth1", g_root))) {
+		twin_marks();
+		buf_puts(&b, "mark2 mgmtb\n");
+	}
 	for (size_t i = 0; i < lines.n; i++)
 		if (starts(lines.v[i], "DATA_ADDRESS=")) {
 			if (lines.v[i][13])

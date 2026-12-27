@@ -118,6 +118,15 @@ check 'echo "$out" | grep -qx ADDRESS=198.51.100.2/30'
 check '! echo "$out" | grep -q PENDING_'
 teardown
 
+echo "a board of two ports: the page on the second as well"
+setup
+mkdir -p "$ONU_ROOT/sys/class/net/eth1"
+run start 4094 198.51.100.2/30
+check '[ $rc -eq 0 ] && in_part "device mgmtb 4094" && grep -q "option ifname .eth1." "$T/part"'
+check 'in_part "interface mgmtb mgmtb 198.51.100.2/32"'
+check 'grep -q "option mark .0x4e." "$T/part" && [ "$(grep -c "131" "$T/part")" -eq 2 ]'
+teardown
+
 echo "a gateway: a table of the pair's own, and a default route behind any other"
 setup
 run start 4094 198.51.100.2/30 "" 198.51.100.1

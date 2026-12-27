@@ -159,9 +159,10 @@ ip -n yellow link set wan0.200 up
 both "a VLAN each" wan0.100 wan0.200
 
 echo "== the blue port in the bridge, the yellow one the ONU's own, one VLAN for both"
-net 100:7
+# With a channel of another VLAN beside it, as an operator's line has.
+net 100:7 660:8
 printf 'eth1\n100\n' >/run/onu-routed-port
-in_ns onu "$TWO" 100:7 untagged=100
+in_ns onu "$TWO" 100:7 660:8 untagged=100
 check "the blue port alone is in the bridge" \
 	test "$(ip -n onu -o link show master omcibr0 | grep -o ' eth[01]@' | tr -d ' @\n')" = eth0
 check "the yellow port has none of the bridge's filters" \
@@ -181,43 +182,56 @@ ip -n onu address add 203.0.113.20/24 dev wan100
 check "a static address in that VLAN reaches the operator" in_ns onu ping -c 3 -W 2 203.0.113.1
 pkill pppd
 
-echo "== the page at one address from both ports"
-ip -n onu link add link eth0 name mgmt type vlan id 4094
-ip -n onu link set mgmt up
-in_ns onu sysctl -qw net.ipv4.tcp_fwmark_accept=1 net.ipv4.fwmark_reflect=1 \
-	net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.mgmt.rp_filter=0 \
-	net.ipv4.conf.eth1.rp_filter=1
-ip -n onu address add 198.51.100.1/24 dev eth1
-ip -n onu address add 198.51.100.1/24 dev mgmt
-ip -n onu route add 198.51.100.0/24 dev mgmt table 130
-ip -n onu rule add fwmark 0x4d priority 90 lookup 130
-in_ns onu nft -f - <<'NFT'
+# page PORT-IN-BRIDGE PORT-OF-THE-ONU: the page's interfaces, routes and rules as
+# onu-mgmt, onu-apply and onu-pvid put them, and a page at one address.
+page() {
+	ip -n onu link add link eth0 name mgmt type vlan id 4094
+	ip -n onu link add link eth1 name mgmtb type vlan id 4094
+	ip -n onu link set mgmt up
+	ip -n onu link set mgmtb up
+	in_ns onu sysctl -qw net.ipv4.tcp_fwmark_accept=1 net.ipv4.fwmark_reflect=1 \
+		net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.mgmt.rp_filter=0 \
+		net.ipv4.conf.mgmtb.rp_filter=0 "net.ipv4.conf.$2.rp_filter=1"
+	ip -n onu address add 198.51.100.1/24 dev mgmt
+	ip -n onu address add 198.51.100.1/32 dev mgmtb
+	ip -n onu address add 198.51.100.1/24 dev "$2"
+	ip -n onu route add 198.51.100.0/24 dev mgmt table 130
+	ip -n onu route add 198.51.100.0/24 dev mgmtb table 131
+	ip -n onu route add 198.51.100.0/24 dev "$2" table 132
+	ip -n onu rule add fwmark 0x4d priority 90 lookup 130
+	ip -n onu rule add fwmark 0x4e priority 90 lookup 131
+	ip -n onu rule add to 198.51.100.0/24 priority 91 lookup 132
+	in_ns onu nft -f - <<'NFT'
 table inet marks {
 	chain marks {
 		type filter hook prerouting priority mangle; policy accept;
 		iifname "mgmt" meta mark set 0x4d
+		iifname "mgmtb" meta mark set 0x4e
 	}
 }
 NFT
-# What onu-pvid puts for the page on a bridged port.
-in_ns onu tc qdisc add dev eth0 clsact 2>/dev/null
-in_ns onu tc filter add dev eth0 ingress pref 4 protocol ip flower dst_ip 198.51.100.1 \
-	action vlan push id 4094
-in_ns onu tc filter add dev eth0 ingress pref 5 protocol arp flower arp_tip 198.51.100.1 \
-	action vlan push id 4094
-in_ns onu tc filter add dev eth0 egress pref 3 protocol 802.1Q flower vlan_id 4094 \
-	action vlan pop
-echo page >"$T/index.html"
-in_ns onu python3 -m http.server -d "$T" -b 198.51.100.1 80 >/dev/null 2>&1 &
-sleep 2
-# The same address behind both ports is the hardest there is.
-for ns in blue yellow; do ip -n $ns address add 198.51.100.50/24 dev wan0; done
-for ns in blue yellow blue yellow; do
-	check "the page answers on the $ns port" \
-		in_ns "$ns" curl -sf -m 5 -o /dev/null http://198.51.100.1/index.html
-	check "and a ping there" in_ns "$ns" ping -c 2 -W 2 198.51.100.1
-done
-pkill -f "http.server -d $T"
+	in_ns onu tc qdisc add dev "$1" clsact 2>/dev/null
+	in_ns onu tc filter add dev "$1" ingress pref 4 protocol ip flower \
+		dst_ip 198.51.100.1 action vlan push id 4094
+	in_ns onu tc filter add dev "$1" ingress pref 5 protocol arp flower \
+		arp_tip 198.51.100.1 action vlan push id 4094
+	in_ns onu tc filter add dev "$1" egress pref 3 protocol 802.1Q flower \
+		vlan_id 4094 action vlan pop
+	echo page >"$T/index.html"
+	in_ns onu python3 -m http.server -d "$T" -b 198.51.100.1 80 >/dev/null 2>&1 &
+	sleep 2
+	# The same address behind both ports is the hardest there is.
+	for ns in blue yellow; do ip -n $ns address add 198.51.100.50/24 dev wan0; done
+	for ns in blue yellow blue yellow; do
+		check "the page answers on the $ns port" \
+			in_ns "$ns" curl -sf -m 5 -o /dev/null http://198.51.100.1/index.html
+		check "and a ping there" in_ns "$ns" ping -c 2 -W 2 198.51.100.1
+	done
+	pkill -f "http.server -d $T"
+}
+
+echo "== the page at one address from both ports, the blue one in the bridge"
+page eth0 eth1
 
 echo "== the yellow port in the bridge, the blue one the ONU's own"
 net 100:7
@@ -233,6 +247,9 @@ dial onu wan100 v4
 check "the yellow port's router has a session through the bridge" session_v4 yellow
 check "the ONU has one of its own in the same VLAN" session_v4 onu
 pkill pppd
+
+echo "== the page at one address from both ports, the yellow one in the bridge"
+page eth1 eth0
 rm -f /run/onu-routed-port
 
 echo "two-ports: $checks checks, $failures failed"

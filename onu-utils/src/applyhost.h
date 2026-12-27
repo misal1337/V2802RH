@@ -14,6 +14,7 @@ void lan_addrs_sync(bool active);
 void lan_mgmt_sync(bool active);
 void lan_pvid_sync(bool active);
 bool mgmt_twin(void);
+void twin_marks(void);
 void lans_net(void);
 void lans_up(void);
 void lan_renew(bool active);
