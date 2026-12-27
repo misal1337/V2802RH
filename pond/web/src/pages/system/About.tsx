@@ -12,6 +12,7 @@ import { Page } from "../../components/Page";
 import { Badge, Card, Facts } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { BOARD } from "../../lib/board";
+import { modelName } from "../../lib/boards";
 import { madeOf } from "../../lib/kernel";
 import { Columns, Stack } from "./shared";
 
@@ -43,7 +44,7 @@ export function AboutPage() {
               <Facts
                 rows={[
                   [t("about.firmware"), live?.image?.name ?? "WaveOS"],
-                  [t("about.platform"), live?.model ?? "RTL9601D GPON ONU"],
+                  [t("about.platform"), modelName(live?.model) ?? "RTL9601D GPON ONU"],
                   [t("about.processor"), "Realtek RTL9601D (Lexra LX5281 MIPS32)"],
                   [t("about.kernel"), `Linux ${madeOf(live?.kernel).linux ?? "6.18"}`],
                   [t("about.baseSystem"), "ReefOS, on Paweł Phan's BuchOS (open-dfp-34x-2c)"],

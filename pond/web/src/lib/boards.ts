@@ -3,7 +3,7 @@
 
 /*
  * What the panel says and shows of the board it is built for. vite.config.ts
- * picks one by POND_BOARD, the board's host name, for lib/board.ts and
+ * picks one by POND_BOARD, the host name of the build's configuration, for lib/board.ts and
  * index.html; its picture takes the place of the Wave Fiber's there too.
  */
 export type Board = {
@@ -50,9 +50,12 @@ export const V2802RH: Board = {
   waveMid: 0.6,
 };
 
-/** The board of the host name @host; the Wave Fiber for any other. */
+/** The board of the configuration's host name @host; the Wave Fiber for any other. */
 export const boardOf = (host: string | undefined): Board =>
-  host === V2802RH.host ? V2802RH : WAVE_FIBER;
+  host === "vsol-v2802rh" ? V2802RH : WAVE_FIBER;
+
+/** The model @model without the name of the V2802RH's maker. */
+export const modelName = (model: string | undefined) => model?.replace(/^VSOL (?=V2802RH)/, "");
 
 /** The page @html, which is written for the Wave Fiber, with the title and the icon of @board. */
 export function boardPage(html: string, board: Board): string {

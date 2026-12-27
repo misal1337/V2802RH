@@ -25,6 +25,7 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Rates } from "../api/live";
 import type { Live } from "../api/types";
 import { useI18n } from "../i18n";
+import { modelName } from "../lib/boards";
 import { bitrate, dbmText, decimal, integer, percent } from "../lib/format";
 import {
   fibre as fibreView,
@@ -461,7 +462,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
 
   const f = fibreView(live);
   const s = sessionView(live);
-  const isSfp = /dfp-34x|sfp/i.test(live?.model ?? "");
+  const isSfp = /dfp-34x|sfp/i.test(modelName(live?.model) ?? "");
   const link = hostLink(live);
   const go = (to: string) => () => navigate({ to });
 
@@ -569,7 +570,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
               y={163}
               className="fill-primary text-[10px] font-bold tracking-widest uppercase opacity-90"
             >
-              {live?.model ?? "WaveOS GPON ONU"}
+              {modelName(live?.model) ?? "WaveOS GPON ONU"}
             </text>
           </g>
         ) : (
@@ -592,7 +593,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
               y={26}
               className="fill-primary text-[11px] font-bold tracking-widest uppercase opacity-90"
             >
-              {(live?.model ?? "WaveOS GPON ONU").toUpperCase()}
+              {(modelName(live?.model) ?? "WaveOS GPON ONU").toUpperCase()}
             </text>
             {/* Physical 3-LED status indicators matching the Wave Fiber ONU */}
             {!isSfp && (

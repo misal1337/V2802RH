@@ -17,6 +17,7 @@ import type { Rates } from "../api/live";
 import type { Banks, Firmware, Live } from "../api/types";
 import { useI18n } from "../i18n";
 import { BOARD } from "../lib/board";
+import { modelName } from "../lib/boards";
 import { bitrate, dbmText, decimal, integer, percent } from "../lib/format";
 import {
   fibre as fibreView,
@@ -202,7 +203,7 @@ export function HardwareCutaway({
   const gemText = useGemText();
   const go = (to: string) => () => navigate({ to });
 
-  const isSfp = /dfp-34x|sfp/i.test(live?.model ?? "");
+  const isSfp = /dfp-34x|sfp/i.test(modelName(live?.model) ?? "");
   const f = fibreView(live);
   const s = sessionView(live);
   const link = hostLink(live);
@@ -349,7 +350,7 @@ export function HardwareCutaway({
             y={33}
             className="fill-current text-[11px] font-bold tracking-wider uppercase opacity-80"
           >
-            {live?.model ?? "WaveOS GPON ONU"} · {isSfp ? "GPON SFP 2.5G" : "GPON 2.5GbE"}
+            {modelName(live?.model) ?? "WaveOS GPON ONU"} · {isSfp ? "GPON SFP 2.5G" : "GPON 2.5GbE"}
           </text>
 
           {/* Physical Wave Fiber ONU LEDs (LAN · PON · PWR); SFP sticks have no chassis LEDs */}

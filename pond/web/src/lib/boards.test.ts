@@ -3,13 +3,13 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { boardOf, boardPage, V2802RH, WAVE_FIBER } from "./boards";
+import { boardOf, boardPage, modelName, V2802RH, WAVE_FIBER } from "./boards";
 
 const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
 
 describe("the board of a build", () => {
   it("is the one of its host name, else the Wave Fiber", () => {
-    expect(boardOf("v2802rh")).toBe(V2802RH);
+    expect(boardOf("vsol-v2802rh")).toBe(V2802RH);
     expect(boardOf("wave-fiber-onu")).toBe(WAVE_FIBER);
     expect(boardOf(undefined)).toBe(WAVE_FIBER);
   });
@@ -26,12 +26,17 @@ describe("the board of a build", () => {
     expect(page).toContain("offset='.6'");
   });
 
+  it("calls the V2802RH by its name alone, and any other by its whole one", () => {
+    expect(modelName("VSOL V2802RH")).toBe("V2802RH");
+    expect(modelName(WAVE_FIBER.full)).toBe(WAVE_FIBER.full);
+    expect(modelName(undefined)).toBeUndefined();
+  });
+
   it("has the host name that the V2802RH's firmware has", () => {
     const at = "../../../../br2-external";
     const read = (p: string) => readFileSync(new URL(`${at}/${p}`, import.meta.url), "utf8");
-    expect(read("configs/vsol_v2802rh_defconfig")).toContain(
-      `BR2_TARGET_GENERIC_HOSTNAME="${V2802RH.host}"`,
-    );
+    const built = /BR2_TARGET_GENERIC_HOSTNAME="(.*)"/.exec(read("configs/vsol_v2802rh_defconfig"));
+    expect(boardOf(built?.[1])).toBe(V2802RH);
     expect(read("board/vsol_v2802rh/overlay/etc/hostname").trim()).toBe(V2802RH.host);
   });
 });

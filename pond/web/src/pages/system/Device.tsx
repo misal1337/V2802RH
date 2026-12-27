@@ -47,6 +47,7 @@ import { Page } from "../../components/Page";
 import { QueryNote } from "../../components/Read";
 import { Badge, Card, Facts } from "../../components/ui";
 import { type Key, useI18n } from "../../i18n";
+import { modelName } from "../../lib/boards";
 import { clockState, offsetText, ppmText, sourceKey, spanText, stale } from "../../lib/clock";
 import {
   consoleRecord,
@@ -189,7 +190,7 @@ function DeviceCard() {
     <Card title={t("system.device")}>
       <Facts
         rows={[
-          [t("system.model"), live?.model ?? "–"],
+          [t("system.model"), modelName(live?.model) ?? "–"],
           [
             t("system.uptime"),
             since ? (
