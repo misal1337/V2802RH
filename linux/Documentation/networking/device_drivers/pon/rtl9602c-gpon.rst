@@ -1751,8 +1751,8 @@ not in it is recorded in the ``ploamlog`` ring and dropped.
      - The ONU-ID
      - O5
      - Three Password messages (2) on the normal queue, with the password of
-       the devlink parameter ``gpon_password``; none, and a rate-limited
-       warning, while no password is set. The ``ploamlog`` ring records them
+       the devlink parameter ``gpon_password``; ten zero octets, and a
+       rate-limited warning, while no password is set. The ``ploamlog`` ring records them
        with the password zeroed. The request counts in ``password-requests``
        of the PON class's report, and an answered one in
        ``password-replies`` too.

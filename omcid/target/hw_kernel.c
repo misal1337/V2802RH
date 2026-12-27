@@ -3561,7 +3561,10 @@ static int tc_filter_add(int ifindex, unsigned int prio,
  * The CPU in the VLANs of the stick's own connections, which run on the
  * bridge. The VLAN of the subscriber's untagged frames reaches the CPU without
  * its tag (cpu_vlan_sync()), and the connection's interface has only frames
- * with one: such a frame gets it back as it comes in on the bridge.
+ * with one: such a frame gets it back as it comes in on the bridge. The
+ * switch may take the tag off before that, on what a GEM port of that VLAN
+ * alone hands the CPU, and the bridge would drop it: there it gets it back as
+ * it comes in on the GEM interface.
  */
 #define ROUTED_PRIO 1u
 
@@ -3577,6 +3580,11 @@ static void routed_vlans(void)
 	};
 	int err;
 
+	for (size_t i = 0; i < g_br_n; i++)
+		if (g_br_ports[i].port_id != OMCI_HW_BRIDGE_UNI)
+			(void)tc_filter_del(
+				(int)bridge_port_ifindex(&g_br_ports[i]),
+				ROUTED_PRIO);
 	if (!br || g_bridge_filtering != 1 || !g_routed_n)
 		return;
 	for (size_t i = 0; i < g_routed_n; i++) {
@@ -3595,6 +3603,17 @@ static void routed_vlans(void)
 	err = tc_clsact_ensure(br);
 	if (!err)
 		err = tc_filter_add(br, ROUTED_PRIO, &f);
+	for (size_t i = 0; i < g_br_n && !err; i++) {
+		const struct omci_hw_bridge_port *p = &g_br_ports[i];
+		const int gem = (int)bridge_port_ifindex(p);
+
+		if (p->port_id == OMCI_HW_BRIDGE_UNI || !gem ||
+		    p->num_vlan != 1 || p->vlan[0] != g_br_cpu_vid)
+			continue;
+		err = tc_clsact_ensure(gem);
+		if (!err)
+			err = tc_filter_add(gem, ROUTED_PRIO, &f);
+	}
 	if (err)
 		OMCI_WARN(
 			"bridge: the connections in VLAN %u have no frames of the bridge's: %s (%s)",

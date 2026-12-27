@@ -516,6 +516,29 @@ def gem_bridge(_cfg) -> None:
         ip("link del gemt4")
 
 
+def gem_bridge_host_vlan(_cfg) -> None:
+    """A VLAN of the bridge itself is the host's: no GEM interface has it."""
+    gem_add("gemt4", SIM.ifname, port_id=120, direction=DIR_BOTH, tcont=0)
+    gem_add("gemt5", SIM.ifname, port_id=121, direction=DIR_BOTH, tcont=1)
+    try:
+        ip("link add brt0 type bridge vlan_filtering 1 vlan_default_pvid 0")
+        try:
+            for name, vid in (("gemt4", 100), ("gemt5", 660)):
+                ip(f"link set {name} up")
+                ip(f"link set {name} master brt0")
+                cmd(f"bridge vlan add dev {name} vid {vid}")
+            c0 = calls()
+            cmd("bridge vlan add dev brt0 vid 100 self")
+            ksft_eq(calls()["vlan_add"], c0["vlan_add"])
+            cmd("bridge vlan del dev brt0 vid 100 self")
+            ksft_eq(calls()["vlan_del"], c0["vlan_del"])
+        finally:
+            ip("link del brt0")
+    finally:
+        ip("link del gemt5")
+        ip("link del gemt4")
+
+
 def counters(name):
     stats = json.loads(ip(f"-s -j link show dev {name}").stdout)[0]["stats64"]
     return stats["rx"]["packets"], stats["tx"]["packets"]
@@ -592,7 +615,7 @@ def main() -> None:
     SIM = Sim()
     ksft_run([dev_dump, dev_get_errors, dev_status, dev_notify, dev_encryption, tcont_map,
               tod_refused, gem_lifecycle, gem_refused, gem_change, gem_downstream,
-              gem_bridge, gem_traffic, omci_loopback], args=(None,))
+              gem_bridge, gem_bridge_host_vlan, gem_traffic, omci_loopback], args=(None,))
     ksft_exit()
 
 

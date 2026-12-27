@@ -1135,7 +1135,8 @@ static bool pon_gem_vlan_shared(const struct pon_gem *gem,
  * in another VLAN than the one lookups from the subscriber side use, and
  * frames towards the PON would be flooded. Other objects, and every object
  * of a GEM interface that is not offloaded, get -EOPNOTSUPP and stay in
- * software.
+ * software. So does a VLAN of the bridge itself, whose object comes to each
+ * of its ports: it is the host's, and no GEM interface joins or leaves it.
  */
 static int pon_gem_port_obj_add(struct net_device *dev, const void *ctx,
 				const struct switchdev_obj *obj,
@@ -1144,8 +1145,8 @@ static int pon_gem_port_obj_add(struct net_device *dev, const void *ctx,
 	struct pon_gem *gem = netdev_priv(dev);
 	const struct switchdev_obj_port_vlan *vlan;
 
-	if (obj->id != SWITCHDEV_OBJ_ID_PORT_VLAN || !gem->offloaded ||
-	    !gem->pon->ops->gem_vlan_add)
+	if (obj->id != SWITCHDEV_OBJ_ID_PORT_VLAN || obj->orig_dev != dev ||
+	    !gem->offloaded || !gem->pon->ops->gem_vlan_add)
 		return -EOPNOTSUPP;
 
 	vlan = SWITCHDEV_OBJ_PORT_VLAN(obj);
@@ -1160,8 +1161,8 @@ static int pon_gem_port_obj_del(struct net_device *dev, const void *ctx,
 	const struct switchdev_obj_port_vlan *vlan;
 	struct net_device *br;
 
-	if (obj->id != SWITCHDEV_OBJ_ID_PORT_VLAN || !gem->offloaded ||
-	    !gem->pon->ops->gem_vlan_del)
+	if (obj->id != SWITCHDEV_OBJ_ID_PORT_VLAN || obj->orig_dev != dev ||
+	    !gem->offloaded || !gem->pon->ops->gem_vlan_del)
 		return -EOPNOTSUPP;
 
 	vlan = SWITCHDEV_OBJ_PORT_VLAN(obj);

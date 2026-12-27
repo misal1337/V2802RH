@@ -1921,8 +1921,9 @@ static void rtl9602c_gpon_ploam_ack(struct rtl9602c_pon *p, const u8 *dm)
  * Answer Request_Password (G.984.3 clause 9.2.3.9) with the Password message
  * (clause 9.2.4.2) three times, on the normal queue: the ONU-ID, the
  * identifier, then the ten octets of the password. Without a password set
- * the request is not answered, and the OLT decides what that means. Both
- * the request and the answer are counted, for the PON class's report.
+ * they are zeros: an OLT that asks every ONU, and checks none that it knows by
+ * the serial number alone, drops one that does not answer. Both the request
+ * and the answer are counted, for the PON class's report.
  */
 static void rtl9602c_gpon_password_send(struct rtl9602c_pon *p)
 {
@@ -1930,11 +1931,9 @@ static void rtl9602c_gpon_password_send(struct rtl9602c_pon *p)
 	unsigned int i;
 
 	p->gpon_stats.password_requests++;
-	if (!p->gpon_have_password) {
+	if (!p->gpon_have_password)
 		dev_warn_ratelimited(p->dev,
-				     "<GPON> the OLT asks for the password, and none is set\n");
-		return;
-	}
+				     "<GPON> the OLT asks for the password, and none is set: ten zero octets go\n");
 
 	msg[0] = p->gpon_onu_id;
 	msg[1] = RTL9602C_PLOAM_US_PASSWORD;
