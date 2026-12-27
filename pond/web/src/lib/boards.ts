@@ -11,6 +11,8 @@ export type Board = {
   name: string;
   full: string;
   host: string;
+  /** Where its firmware is published. */
+  repo: string;
   /** What follows the product name in the title and the browser's tab. */
   title: string;
   /** Whether the picture shows the front with its lights. */
@@ -30,6 +32,7 @@ export const WAVE_FIBER: Board = {
   name: "Wave Fiber",
   full: "Ubiquiti Wave Fiber ONU",
   host: "wave-fiber-onu",
+  repo: "https://github.com/misal1337/waveos",
   title: "GPON",
   lights: true,
   lanPorts: 1,
@@ -44,6 +47,7 @@ export const V2802RH: Board = {
   name: "V2802RH",
   full: "V2802RH ONU",
   host: "v2802rh",
+  repo: "https://github.com/misal1337/V2802RH",
   title: "V2802RH",
   lights: false,
   lanPorts: 2,
