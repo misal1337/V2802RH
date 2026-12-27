@@ -844,7 +844,7 @@ export const pl: Dictionary = {
     blue: "Port 2.5G (niebieski)",
     yellow: "Port 1G (żółty)",
     bridge: "Most",
-    lan: "Port LAN",
+    lanPort: "Port LAN",
     use: "Do czego jest port",
     noCable: "Brak kabla",
     linked: "Połączony",

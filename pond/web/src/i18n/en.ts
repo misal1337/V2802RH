@@ -852,7 +852,7 @@ export const en = {
     blue: "2.5G port (blue)",
     yellow: "1G port (yellow)",
     bridge: "Bridge",
-    lan: "LAN port",
+    lanPort: "LAN port",
     use: "What the port is for",
     noCable: "No cable",
     linked: "Connected",

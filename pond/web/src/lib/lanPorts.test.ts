@@ -85,6 +85,6 @@ describe("a network's first address", () => {
   it("is the management address unless the other port has it", () => {
     expect(startAddress("192.0.2.1/24", undefined)).toBe("192.0.2.1/24");
     expect(startAddress("192.0.2.1/24", "198.51.100.1/24")).toBe("192.0.2.1/24");
-    expect(startAddress("192.0.2.1/24", "192.0.2.1/24")).toBe("192.0.12.1/24");
+    expect(startAddress("192.168.0.1/24", "192.168.0.1/24")).toBe("192.168.10.1/24");
   });
 });

@@ -49,7 +49,7 @@ const LABEL = {
   pppoe: "ports.pppoe",
   dhcp: "ports.dhcp",
   static: "internet.modeStatic",
-  lan: "ports.lan",
+  lan: "ports.lanPort",
 } as const;
 
 function Choice<T extends string>({

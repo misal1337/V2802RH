@@ -48,7 +48,7 @@ export const PORT_KIND = {
   pppoe: "ports.pppoe",
   dhcp: "ports.dhcp",
   static: "internet.modeStatic",
-  lan: "ports.lan",
+  lan: "ports.lanPort",
 } as const;
 
 const KIND = { pppoe: "PPPoE", static: "internet.tabStatic", dhcp: "DHCP" } as const;
