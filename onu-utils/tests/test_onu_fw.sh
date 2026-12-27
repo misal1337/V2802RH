@@ -547,6 +547,13 @@ EOF
 		[ "$(gbytecode onu_guard forward)" = "$(gbytecode ref forward)" ]'
 	$G nft delete table inet ref
 
+	echo "what comes in by the management interface marked"
+	guard "mark mgmt\n"
+	check '[ $rc -eq 0 ] && ghas "type filter hook prerouting priority mangle; policy accept;"'
+	check 'ghas "iifname \"mgmt\" meta mark set 0x0000004d"'
+	guard ""
+	check '! gtable | grep -q prerouting'
+
 	echo "what is no guard changes nothing"
 	printf 'session ppp*\n' >"$T/bad"
 	run_g "$T/bad"

@@ -19,6 +19,8 @@
 #   onu-pvid auto on|off  the PVID found by the stick itself, or by a person
 #   onu-pvid follow       the stick's own search, a service of procd's: it
 #                         does not end
+#   onu-pvid rules        the rules of the PVID in force put again, once the
+#                         LAN ports changed their roles
 #   onu-pvid apply        at boot, after onu-mgmt start: the management
 #                         VLAN's PVID, and the store's (SFP_PVID of
 #                         /run/onu-system) for "follow" to bring in force
@@ -164,6 +166,25 @@ stick_vlan() {
 	} END { exit !found }' "$ROOT/proc/net/vlan/config" 2>/dev/null
 }
 
+# Of two LAN ports with one in the OLT's bridge, the one the stick routes
+# itself, as onu-apply wrote it, and the one the PVID is of; without such a
+# pair none, and the first, whose rules onu-nl gives the second as well.
+routed() {
+	head -n 1 "$RUN/onu-pvid-port" 2>/dev/null
+}
+
+bridged() {
+	[ "$(routed)" = eth0 ] && echo eth1 || echo eth0
+}
+
+# The untagged frames of the port the stick routes: to the CPU, and its network.
+rules_routed() {
+	port=$(routed)
+	[ -n "$port" ] || return 0
+	onu-nl clsact add "$port" &&
+		onu-nl filter add "$port" pref "$PVID_TRAP" untagged hw trap
+}
+
 # The rules of a PVID of the stick's own taken away: the trap first, so that
 # no trapped frame meets the bridge without its tag.
 rules_off() {
@@ -172,12 +193,25 @@ rules_off() {
 	onu-nl filter del eth0 pref "$PVID_PRIO" 2>/dev/null
 	onu-nl filter del eth0 egress pref "$PVID_POP" 2>/dev/null
 	onu-nl filter del pon pref "$WAN_POP" 2>/dev/null
+	# The second port may have rules that the first has not.
+	[ -d "$ROOT/sys/class/net/eth1" ] || return 0
+	for p in "$PVID_TRAP" "$PVID_PUSH" "$PVID_PRIO"; do
+		onu-nl filter del eth1 pref "$p" 2>/dev/null
+	done
+	onu-nl filter del eth1 egress pref "$PVID_POP" 2>/dev/null
 	return 0
 }
 
 # The rules of the PVID $1 of the stick's own: the software's first, then
 # the switch's trap.
 rules_on() {
+	# The stick's own VLANs are on the first port: the second's untagged frames
+	# lead nowhere until they are a service's.
+	if [ "$(bridged)" = eth1 ]; then
+		onu-nl clsact add eth1 &&
+			onu-nl filter add eth1 pref "$PVID_TRAP" untagged hw drop
+		return
+	fi
 	onu-nl clsact add eth0 &&
 		onu-nl filter add eth0 pref "$PVID_PUSH" untagged sw push "$1" &&
 		onu-nl filter add eth0 pref "$PVID_PRIO" vlan 0 sw modify "$1" &&
@@ -188,6 +222,7 @@ rules_on() {
 # The rules that keep the management address answering untagged while the
 # untagged frames are a service's.
 rules_page() {
+	[ "$(bridged)" = eth0 ] || return 0
 	vlan=$(field VLAN "$MGMT")
 	address=$(field ADDRESS "$MGMT")
 	address=${address%/*}
@@ -241,6 +276,7 @@ rules_hgu() {
 
 # The rules of the PVID $1, after rules_off.
 rules_for() {
+	rules_routed || log "the untagged frames of $(routed) do not reach its network"
 	if [ "$1" = 1 ] && [ -e "$RUN/onu-pvid-hgu" ]; then
 		rules_hgu || {
 			log "the untagged frames do not reach the HGU LAN on eth0"
@@ -388,6 +424,12 @@ apply() {
 		{ printf 'PVID=%s\n' "$pvid" >"$NEXT.new" && mv "$NEXT.new" "$NEXT"; }
 }
 
+# The rules of the PVID in force put again, as the ports' roles changed.
+rules() {
+	rules_off
+	rules_for "$(field PVID "$STATE")"
+}
+
 auto() {
 	case $1 in
 	on | off) ;;
@@ -457,7 +499,7 @@ services() {
 # though the untagged frames never went into it since this search started.
 router_tags() {
 	case " $USED " in *" $1 "*) return 1 ;; esac
-	onu-nl fdb eth0 2>/dev/null | awk -v vid="$1" '
+	onu-nl fdb "$(bridged)" 2>/dev/null | awk -v vid="$1" '
 		$1 == vid && $3 == "learned" { found = 1 }
 		END { exit !found }'
 }
@@ -628,6 +670,12 @@ waits() {
 # HGU LAN has one there alone, and one on pon's when its connection has a VLAN;
 # where the switch refused that pair, the marker says so.
 rules_there() {
+	port=$(routed)
+	if [ -n "$port" ]; then
+		have=" $(onu-nl filter prefs "$port" 2>/dev/null | tr '\n' ' ')"
+		case $have in *" $PVID_TRAP "*) ;; *) return 1 ;; esac
+		[ "$port" = eth1 ] || return 0
+	fi
 	have=" $(onu-nl filter prefs eth0 2>/dev/null | tr '\n' ' ')"
 	want="$PVID_TRAP $PVID_PUSH $PVID_PRIO"
 	[ ! -e "$RUN/onu-pvid-hgu" ] || want=$PVID_TRAP
@@ -757,8 +805,9 @@ auto) auto "${2:-}" ;;
 follow) follow ;;
 runtime) runtime "${2:-}" ;;
 apply) apply ;;
+rules) rules ;;
 *)
-	echo "usage: onu-pvid status|try PVID|keep|revert|set PVID|choose PVID|runtime PVID|auto on|off|follow|apply" >&2
+	echo "usage: onu-pvid status|try PVID|keep|revert|set PVID|choose PVID|runtime PVID|auto on|off|follow|apply|rules" >&2
 	exit 2
 	;;
 esac

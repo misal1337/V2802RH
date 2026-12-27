@@ -112,7 +112,8 @@ static const struct {
 
 /*
  * The settings of each local network and their defaults: CONN, the
- * connection it goes out by, none for no network; DHCP on, a day's lease.
+ * connection it goes out by, "none" for a network that goes nowhere, empty
+ * for no network; DHCP on, a day's lease.
  */
 static const struct {
 	const char *suffix;
@@ -421,7 +422,7 @@ static bool valid(enum kind kind, const char *v)
 	case K_PORT:
 		return !*v || !strcmp(v, "eth1");
 	case K_CONN:
-		return !*v || conn(v, NULL, NULL);
+		return !*v || !strcmp(v, "none") || conn(v, NULL, NULL);
 	case K_NAME:
 		return name(v);
 	case K_CIDR:
@@ -1224,7 +1225,7 @@ static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
 		const char *vlan = la[SET_L_VLAN];
 		uint32_t ip, m, from = 0, to = 0;
 		unsigned long len;
-		bool by_ipoe = false;
+		bool by_ipoe = false, alone;
 		int sn = 0;
 
 		if (!lan_on(s, a))
@@ -1255,7 +1256,9 @@ static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
 				return false;
 			}
 		}
-		(void)conn(la[SET_L_CONN], &by_ipoe, &sn);
+		alone = !strcmp(la[SET_L_CONN], "none");
+		if (!alone)
+			(void)conn(la[SET_L_CONN], &by_ipoe, &sn);
 		if (by_ipoe && !ipoe_on(s, sn)) {
 			snprintf(err, errcap,
 				 "network %d: connection %d is not set up",
@@ -1269,13 +1272,13 @@ static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
 				 a + 1, sn + 1);
 			return false;
 		}
-		if (!by_ipoe && !*s->acct[sn].user) {
+		if (!alone && !by_ipoe && !*s->acct[sn].user) {
 			snprintf(err, errcap,
 				 "network %d: session %d has no account", a + 1,
 				 sn + 1);
 			return false;
 		}
-		if (!by_ipoe && strcmp(s->sval[sn][SET_S_PASS], "off")) {
+		if (!alone && !by_ipoe && strcmp(s->sval[sn][SET_S_PASS], "off")) {
 			snprintf(err, errcap,
 				 "network %d: session %d hands its address down; a network goes out by a session that keeps it",
 				 a + 1, sn + 1);

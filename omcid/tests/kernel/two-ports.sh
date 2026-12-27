@@ -40,7 +40,8 @@ clean() {
 	for ns in olt onu blue yellow; do ip netns del $ns 2>/dev/null; done
 	return 0
 }
-trap 'clean; rm -rf "$T"' EXIT
+trap 'clean; rm -rf "$T" /run/onu-routed-port' EXIT
+rm -f /run/onu-routed-port
 
 # net [VLAN:GEM...]: the wires, with the operator's side in each VLAN
 net() {
@@ -156,6 +157,83 @@ ip -n blue link set wan0.100 up
 ip -n yellow link add link wan0 name wan0.200 type vlan id 200
 ip -n yellow link set wan0.200 up
 both "a VLAN each" wan0.100 wan0.200
+
+echo "== the blue port in the bridge, the yellow one the ONU's own, one VLAN for both"
+net 100:7
+printf 'eth1\n100\n' >/run/onu-routed-port
+in_ns onu "$TWO" 100:7 untagged=100
+check "the blue port alone is in the bridge" \
+	test "$(ip -n onu -o link show master omcibr0 | grep -o ' eth[01]@' | tr -d ' @\n')" = eth0
+check "the yellow port has none of the bridge's filters" \
+	test -z "$(in_ns onu tc filter show dev eth1 ingress 2>/dev/null)"
+ip -n onu link add link omcibr0 name wan100 type vlan id 100
+ip -n onu link set wan100 address 02:00:00:00:01:00
+ip -n onu link set wan100 up
+dial blue wan0 v4
+dial onu wan100 v4
+check "the blue port's router has a session through the bridge" session_v4 blue
+check "the ONU has one of its own in the same VLAN" session_v4 onu
+check "the blue port still has it with both up" session_v4 blue
+# A static address beside the ONU's session, on the same interface.
+vid=$(ip -n olt -o link show type vlan | sed -n 's/^[0-9]*: \(v100\)@.*/\1/p')
+ip -n olt address add 203.0.113.1/24 dev "$vid"
+ip -n onu address add 203.0.113.20/24 dev wan100
+check "a static address in that VLAN reaches the operator" in_ns onu ping -c 3 -W 2 203.0.113.1
+pkill pppd
+
+echo "== the page at one address from both ports"
+ip -n onu link add link eth0 name mgmt type vlan id 4094
+ip -n onu link set mgmt up
+in_ns onu sysctl -qw net.ipv4.tcp_fwmark_accept=1 net.ipv4.fwmark_reflect=1 \
+	net.ipv4.conf.all.src_valid_mark=1 net.ipv4.conf.all.rp_filter=1 \
+	net.ipv4.conf.mgmt.rp_filter=1 net.ipv4.conf.eth1.rp_filter=1
+ip -n onu address add 192.168.0.1/24 dev eth1
+ip -n onu address add 192.168.0.1/24 dev mgmt
+ip -n onu route add 192.168.0.0/24 dev mgmt table 130
+ip -n onu rule add fwmark 0x4d priority 90 lookup 130
+in_ns onu nft -f - <<'NFT'
+table inet marks {
+	chain marks {
+		type filter hook prerouting priority mangle; policy accept;
+		iifname "mgmt" meta mark set 0x4d
+	}
+}
+NFT
+# What onu-pvid puts for the page on a bridged port.
+in_ns onu tc qdisc add dev eth0 clsact 2>/dev/null
+in_ns onu tc filter add dev eth0 ingress pref 4 protocol ip flower dst_ip 192.168.0.1 \
+	action vlan push id 4094
+in_ns onu tc filter add dev eth0 ingress pref 5 protocol arp flower arp_tip 192.168.0.1 \
+	action vlan push id 4094
+in_ns onu tc filter add dev eth0 egress pref 3 protocol 802.1Q flower vlan_id 4094 \
+	action vlan pop
+echo page >"$T/index.html"
+in_ns onu python3 -m http.server -d "$T" -b 192.168.0.1 80 >/dev/null 2>&1 &
+sleep 2
+# The same address behind both ports is the hardest there is.
+for ns in blue yellow; do ip -n $ns address add 192.168.0.50/24 dev wan0; done
+for ns in blue yellow blue yellow; do
+	check "the page answers on the $ns port" \
+		in_ns "$ns" curl -sf -m 5 -o /dev/null http://192.168.0.1/index.html
+	check "and a ping there" in_ns "$ns" ping -c 2 -W 2 192.168.0.1
+done
+pkill -f "http.server -d $T"
+
+echo "== the yellow port in the bridge, the blue one the ONU's own"
+net 100:7
+printf 'eth0\n100\n' >/run/onu-routed-port
+in_ns onu "$TWO" 100:7 untagged=100
+check "the yellow port alone is in the bridge" \
+	test "$(ip -n onu -o link show master omcibr0 | grep -o ' eth[01]@' | tr -d ' @\n')" = eth1
+ip -n onu link add link omcibr0 name wan100 type vlan id 100
+ip -n onu link set wan100 address 02:00:00:00:01:00
+ip -n onu link set wan100 up
+dial yellow wan0 v4
+dial onu wan100 v4
+check "the yellow port's router has a session through the bridge" session_v4 yellow
+check "the ONU has one of its own in the same VLAN" session_v4 onu
+pkill pppd
+rm -f /run/onu-routed-port
 
 echo "two-ports: $checks checks, $failures failed"
 [ "$failures" -eq 0 ]

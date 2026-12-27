@@ -38,11 +38,56 @@
 #include "applyfw.h"
 #include "applyhost.h"
 #include "applyipoe.h"
+#include "applyomcid.h"
 #include "applyppp.h"
 #include "applyutil.h"
 
 static bool state_field(const char *path, const char *key, char *out);
 static bool cidr4_overlap(const char *a, const char *b);
+
+/*
+ * The table of what the management interface is answered by, and the mark of
+ * what comes in by it (mgmt_twin(), and "mark" of onu-fw's guard).
+ */
+#define TWIN_TABLE "130"
+#define TWIN_MARK "0x4d"
+
+/*
+ * Whether the management address stays on the host link beside a network of
+ * the second port with the same addresses: the first port is in the OLT's
+ * bridge, and the page answers there too, so that no choice of the ports locks
+ * anybody out. What comes in by the management interface is marked, and what
+ * answers a mark goes out by the table of that interface alone, as the main
+ * table's route leads to the second port.
+ */
+bool mgmt_twin(void)
+{
+	char path[PATH_MAX], mgmt[VAL], ifn[VAL];
+	int l[MAX_LANS], c = lans(l);
+
+	PATHF(path, "%s/run/onu-mgmt", g_root);
+	if (strcmp(routed_port(), "eth1") || !state_field(path, "ADDRESS", mgmt) || !*mgmt)
+		return false;
+	for (int i = 0; i < c; i++)
+		if (is_port(lan_if(l[i], ifn)) &&
+		    cidr4_overlap(lan_setting(l[i], "ADDRESS"), mgmt))
+			return true;
+	return false;
+}
+
+/* The kernel's part of it: an answer takes the mark of what it answers. */
+static void twin_marks(bool on)
+{
+	static const char *const keys[] = { "tcp_fwmark_accept", "fwmark_reflect",
+					    "conf/all/src_valid_mark" };
+	char path[PATH_MAX];
+
+	for (size_t i = 0; i < ARRAY_SIZE(keys); i++) {
+		PATHF(path, "%s/proc/sys/net/ipv4/%s", g_root, keys[i]);
+		if (exists(path))
+			write_line(path, on ? "1" : "0");
+	}
+}
 
 /*
  * The address network $1 had before the change on trial, where it has another
@@ -114,7 +159,22 @@ void lans_net(void)
 
 	if (!c) {
 		run(0, "onu-net", "del", "nets", NULL);
+		twin_marks(false);
 		return;
+	}
+	twin_marks(mgmt_twin());
+	if (mgmt_twin()) {
+		char path[PATH_MAX], mgmt[VAL], host[VAL];
+		uint32_t mask;
+
+		PATHF(path, "%s/run/onu-mgmt", g_root);
+		state_field(path, "ADDRESS", mgmt);
+		mask = len_mask(addr_len(mgmt));
+		buf_puts(&b, "config rule\n\toption mark '" TWIN_MARK "'\n");
+		buf_puts(&b, "\toption priority '90'\n\toption lookup '" TWIN_TABLE "'\n\n");
+		buf_puts(&b, "config route\n\toption interface 'mgmt'\n");
+		buf_printf(&b, "\toption target '%s/%ld'\n\toption table '" TWIN_TABLE "'\n\n",
+			   num_ip(ip_num(addr_only(mgmt, host)) & mask, net), addr_len(mgmt));
 	}
 	for (int i = 0; i < c; i++) {
 		bool v6 = false;
@@ -140,9 +200,10 @@ void lans_net(void)
 				   lan_setting(l[i], "ADDRESS"), was);
 		else
 			buf_printf(&b, "\toption ipaddr '%s'\n\n", lan_setting(l[i], "ADDRESS"));
-		buf_printf(&b, "config rule\n\toption src '%s'\n\toption lookup '%s'\n\n",
-			   lan_net(l[i], net),
-			   table_of_conn(lan_conn(l[i]), table));
+		if (!lan_alone(l[i]))
+			buf_printf(&b, "config rule\n\toption src '%s'\n\toption lookup '%s'\n\n",
+				   lan_net(l[i], net),
+				   table_of_conn(lan_conn(l[i]), table));
 	}
 	lan_conns(&conns);
 	for (size_t k = 0; k < conns.n; k++) {
@@ -207,7 +268,7 @@ void lan_dhcp(int n)
 	conn = lan_conn(n);
 	if (starts(conn, "pppoe:")) {
 		session_dns((int)num_of(conn + 6), '.', &dns);
-	} else {
+	} else if (!lan_alone(n)) {
 		/* udhcpd gives IPv4 name servers alone. */
 		struct words all = { 0 };
 
@@ -221,7 +282,10 @@ void lan_dhcp(int n)
 		   count);
 	buf_printf(&b, "lease_file %s\npidfile %s/udhcpd-net%d.pid\nauto_time 10\n", leases, RUN,
 		   n);
-	buf_printf(&b, "opt subnet %s\nopt router %s\n", num_ip(mask, v), host);
+	buf_printf(&b, "opt subnet %s\n", num_ip(mask, v));
+	/* A network that goes nowhere takes no device's way out from it. */
+	if (!lan_alone(n))
+		buf_printf(&b, "opt router %s\n", host);
 	if (dns.n) {
 		buf_puts(&b, "opt dns ");
 		words_join(&dns, " ", &b);
@@ -387,7 +451,8 @@ void lan_mgmt_sync(bool active)
 
 	PATHF(marker, "%s/run/onu-mgmt-suppressed", g_root);
 	PATHF(mgmt_path, "%s/run/onu-mgmt", g_root);
-	if (state_field(mgmt_path, "ADDRESS", mgmt_addr) && *mgmt_addr) {
+	/* On the second port alone it has not to go (mgmt_twin()). */
+	if (state_field(mgmt_path, "ADDRESS", mgmt_addr) && *mgmt_addr && !mgmt_twin()) {
 		for (int i = 0; i < c; i++) {
 			if (is_port(lan_if(l[i], ifn))) {
 				const char *addr = lan_setting(l[i], "ADDRESS");
@@ -461,9 +526,33 @@ static char *untagged_vlan(int l, int count, char *out)
 void lan_pvid_sync(bool active)
 {
 	char marker[PATH_MAX], pvid_path[PATH_MAX];
-	char cur_pvid[VAL], ifn[VAL], vlan[VAL];
+	char cur_pvid[VAL], ifn[VAL], vlan[VAL], mixed[PATH_MAX], was[VAL] = "";
 	int l[MAX_LANS], c = active ? lans(l) : 0;
+	const char *port = c ? routed_port() : "";
 	bool has_untagged = false;
+
+	/*
+	 * With one port in the OLT's bridge the PVID is that port's, and the
+	 * other's untagged frames are its network's: onu-pvid puts both.
+	 */
+	PATHF(marker, "%s/run/onu-pvid-hgu", g_root);
+	PATHF(mixed, "%s/run/onu-pvid-port", g_root);
+	if (readable(mixed))
+		read_line(mixed, was);
+	if (strcmp(port, was)) {
+		if (*port)
+			write_line(mixed, port);
+		else
+			rm_f(mixed);
+		if (!exists(marker) || *port) {
+			bool hgu = exists(marker);
+
+			rm_f(marker);
+			run(0, "onu-pvid", hgu ? "apply" : "rules", NULL);
+		}
+	}
+	if (*port)
+		return;
 
 	PATHF(marker, "%s/run/onu-mgmt-suppressed", g_root);
 	if (c && (g_in_trial || exists(TRIAL)) && !exists(marker))

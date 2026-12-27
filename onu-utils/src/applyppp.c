@@ -50,7 +50,11 @@ static char *session_gem(int n, char *out)
 {
 	char v[VAL];
 
-	return conn_gem(setting(n, "GEM"), session_vlan(n, v), out);
+	conn_gem(setting(n, "GEM"), session_vlan(n, v), out);
+	/* On the bridge of a mix of ports it waits for omcid to build it. */
+	if (!*under_of(out, v))
+		out[0] = '\0';
+	return out;
 }
 
 /* What session $1 has: the fact $2 with the value $3, or none without one. */
@@ -594,12 +598,17 @@ static void pass_lease_down(int n)
  */
 static void pppoe_mtu(const char *gem, const char *wan)
 {
-	const char *devs[3];
+	const char *devs[4];
+	char under[VAL];
 
 	devs[0] = "pon";
 	devs[1] = gem;
-	devs[2] = wan;
+	/* The bridge, where the WAN interface is on it. */
+	devs[2] = under_of(gem, under);
+	devs[3] = wan;
 	for (size_t i = 0; i < ARRAY_SIZE(devs); i++) {
+		if (i == 2 && !strcmp(under, gem))
+			continue;
 		if (!strcmp(devs[i], wan) && ipoe_on_dev(wan))
 			return;
 		if (run(RUN_QUIET_ERR, "onu-nl", "link", "set", devs[i], "mtu", "1508", NULL))
@@ -677,6 +686,8 @@ static void session_makings(int n, const char *gem, struct buf *out)
 	if (k)
 		snprintf(ipoe, sizeof(ipoe), "%d", k);
 	buf_reset(out);
+	if (strcmp(under_of(gem, lan), gem))
+		buf_printf(out, "%s ", lan);
 	buf_printf(out, "%s %s %s mac=%s %s %s ", gem, dev, family(n), setting(n, "MAC"), role,
 		   role6);
 	buf_printf(out, "lan=%s %s ipoe=%s", down_vlan(n, lan), account_digest(n, account), ipoe);
@@ -725,8 +736,8 @@ static void session_up(int n, const char *gem)
 	if (!dev_shared(dir, dev) || !exists(PATHF(path, "%s/%s", NET, dev))) {
 		run(0, "onu-nl", "link", "set", gem, "up", NULL);
 		if (strcmp(dev, gem))
-			run(0, "onu-nl", "link", "add", "vlan", gem, dev, session_vlan(n, vlan),
-			    NULL);
+			run(0, "onu-nl", "link", "add", "vlan", under_of(gem, v), dev,
+			    session_vlan(n, vlan), NULL);
 		copy_val(mac, setting(n, "MAC"));
 		if (!*mac)
 			pon_mac(mac);

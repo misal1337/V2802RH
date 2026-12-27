@@ -23,4 +23,6 @@ export type SetLanBody = {
   IPV6_MODE?: string;
   /** The ONU's own, ADDRESS/LEN, for static */
   IPV6_ADDRESS?: string;
+  /** eth1 for the second LAN port, empty for the first */
+  PORT?: string;
 };

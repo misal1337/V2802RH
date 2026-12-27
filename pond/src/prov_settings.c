@@ -546,6 +546,7 @@ static void pv_lans(struct prov_buf *out, const char *text)
 		pv_lan_field(out, text, n, "IPV6_SUBNET", "ipv6_subnet");
 		pv_lan_field(out, text, n, "IPV6_MODE", "ipv6_mode");
 		pv_lan_field(out, text, n, "IPV6_ADDRESS", "ipv6_address");
+		pv_lan_field(out, text, n, "PORT", "port");
 		pv_close(out, '}');
 	}
 	pv_close(out, ']');
@@ -1488,14 +1489,15 @@ int prov_session_set(const char *val, char *err, size_t errcap)
  * A local network: ID, 1 to 8, or none for the first free one, which needs
  * CONN; CONN, the connection it goes out by, empty to remove the network with
  * its fixed addresses; NAME, VLAN, ADDRESS, DHCP, POOL_FROM, POOL_TO, LEASE,
- * IPV6 and IPV6_SUBNET. onu-config judges them.
+ * IPV6 and IPV6_SUBNET; PORT, eth1 for the second LAN port, empty for the
+ * first. onu-config judges them.
  */
 int prov_lan_write(const char *val, char *err, size_t errcap, prov_done done,
 		   void *ctx)
 {
 	static const char *const keys[] = {
 		"NAME", "VLAN", "ADDRESS", "DHCP", "POOL_FROM", "POOL_TO",
-		"LEASE", "IPV6", "IPV6_SUBNET", "IPV6_MODE", "IPV6_ADDRESS",
+		"LEASE", "IPV6", "IPV6_SUBNET", "IPV6_MODE", "IPV6_ADDRESS", "PORT",
 	};
 	static char text[TEXT_MAX], change[TEXT_MAX];
 	char id[VALUE_MAX], c[VALUE_MAX], k[32], v[NAME_MAX];

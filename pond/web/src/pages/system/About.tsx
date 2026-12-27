@@ -159,7 +159,7 @@ export function AboutPage() {
               <p>
                 <strong>Flashing Risk:</strong> Operating third-party firmware carries inherent
                 risks, including potential service disruption or warranty voidance. While WaveOS is
-                built with A/B dual-bank protection to safeguard the factory bootloader and EEPROM
+                built with A/B dual-bank protection to safeguard the bootloader and EEPROM
                 calibration partitions, users assume full responsibility for installing and using
                 this software.
               </p>

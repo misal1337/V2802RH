@@ -31,6 +31,7 @@
 
 #include "applyconf.h"
 #include "applyfw.h"
+#include "applyhost.h"
 #include "applyutil.h"
 
 static void conns_in(struct buf *out);
@@ -543,6 +544,8 @@ void guard_fw(void)
 	int s[MAX_SESSIONS], cs = sessions(s), l[MAX_LANS], cl = lans(l);
 
 	buf_puts(&b, "mgmt mgmt*\n");
+	if (cl && mgmt_twin())
+		buf_puts(&b, "mark mgmt\n");
 	cat(PATHF(path, "%s/run/onu-mgmt", g_root), &text);
 	words_lines(&lines, buf_str(&text));
 	for (size_t i = 0; i < lines.n; i++)

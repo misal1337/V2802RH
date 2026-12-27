@@ -383,6 +383,9 @@ static void test_lans(void)
 	CHECK(judge(&s, KEEPS NET1 "LAN2_CONN=pppoe:1\nLAN2_VLAN=200\n"
 			"LAN2_ADDRESS=192.168.0.1/16\n") == -2 &&
 	      strstr(g_err, "networks 1 and 2 share addresses"));
+	/* A LAN port that goes nowhere needs no connection. */
+	CHECK(judge(&s, "LAN1_CONN=none\nLAN1_ADDRESS=192.168.0.1/24\nLAN1_PORT=eth1\n") == 0 &&
+	      has("LAN1_CONN=none"));
 	/* On a port each, two networks are apart untagged, or in one VLAN. */
 	CHECK(judge(&s, KEEPS "LAN1_CONN=pppoe:1\nLAN1_ADDRESS=10.0.0.1/24\nLAN1_PORT=eth1\n"
 			"LAN2_CONN=pppoe:1\nLAN2_ADDRESS=10.0.1.1/24\n") == 0 &&

@@ -93,10 +93,10 @@ jobs:
       - name: Install the tools
         run: |
           sudo apt-get -qq update
-          sudo apt-get -qq install -y ppp pppoe libmnl-dev iproute2 iputils-ping >/dev/null
+          sudo apt-get -qq install -y ppp pppoe libmnl-dev iproute2 iputils-ping nftables curl >/dev/null
           # Not every kernel of the runners has the package, nor needs it.
           sudo apt-get -qq install -y "linux-modules-extra-$(uname -r)" >/dev/null 2>&1 || true
-          for m in 8021q pppoe ppp_async cls_flower act_vlan act_gact sch_ingress; do
+          for m in 8021q pppoe ppp_async cls_flower act_vlan act_gact sch_ingress nf_tables; do
             sudo modprobe "$m" || echo "no module $m"
           done
       - name: The kernel's headers

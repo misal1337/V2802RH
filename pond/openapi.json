@@ -5282,6 +5282,10 @@
                   "IPV6_ADDRESS": {
                     "type": "string",
                     "description": "The ONU's own, ADDRESS/LEN, for static"
+                  },
+                  "PORT": {
+                    "type": "string",
+                    "description": "eth1 for the second LAN port, empty for the first"
                   }
                 },
                 "additionalProperties": false
@@ -8029,6 +8033,10 @@
           },
           "ipv6_address": {
             "type": "string"
+          },
+          "port": {
+            "type": "string",
+            "description": "The LAN port it is on: \"eth1\" for the second; \"\" for the first, and none from a stick of before."
           }
         },
         "required": [

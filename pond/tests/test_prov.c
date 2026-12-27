@@ -2290,7 +2290,7 @@ static void test_lans(void)
 				"\"vlan\":\"100\",\"address\":\"192.168.1.1/24\",\"dhcp\":\"on\","
 				"\"pool_from\":\"192.168.1.100\",\"pool_to\":\"192.168.1.199\","
 				"\"lease_s\":3600,\"ipv6\":\"off\",\"ipv6_subnet\":\"\","
-				"\"ipv6_mode\":\"dhcp\",\"ipv6_address\":\"\"}]"),
+				"\"ipv6_mode\":\"dhcp\",\"ipv6_address\":\"\",\"port\":\"\"}]"),
 	      "a network is taken, and served as the panel reads it");
 	check(!strstr(s, "\"LAN1_CONN\""), "and not again among the other settings");
 	check(prov_lan_set("CONN=pppoe:1\nVLAN=100\nADDRESS=10.0.0.1/24\n", err, sizeof(err)) ==

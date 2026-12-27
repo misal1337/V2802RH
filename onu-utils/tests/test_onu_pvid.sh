@@ -85,6 +85,24 @@ run apply
 check '[ "$(state)" = 4094 ]'
 teardown
 
+echo "one port in the OLT's bridge and one the stick routes: rules of its own for each"
+setup
+mkdir -p "$ONU_ROOT/sys/class/net/eth1"
+echo eth1 >"$ONU_ROOT/run/onu-pvid-port"
+run runtime 100
+check '[ $rc -eq 0 ] && [ "$(state)" = 100 ]'
+check 'logged "onu-nl filter add eth1 pref 3 untagged hw trap"'
+check 'logged "onu-nl filter add eth0 pref 3 dst 198.51.100.2 hw trap"'
+echo eth0 >"$ONU_ROOT/run/onu-pvid-port"
+: >"$LOG"
+run rules
+check '[ $rc -eq 0 ] && logged "onu-nl filter del eth1 pref 3" && logged "onu-nl filter add eth0 pref 3 untagged hw trap"'
+check '! grep -q "add eth1" "$LOG"'
+# A PVID of the stick's own leads nowhere on the second port.
+run runtime 4094
+check 'logged "onu-nl filter add eth1 pref 3 untagged hw drop"'
+teardown
+
 echo "a VLAN device of the stick's on eth0 is its own; a service's VLAN is omcid's"
 setup
 run set 10

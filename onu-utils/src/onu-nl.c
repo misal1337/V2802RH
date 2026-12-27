@@ -249,6 +249,15 @@ static int second_port(const char *name)
 	return strcmp(name, "eth0") ? 0 : (int)if_nametoindex("eth1");
 }
 
+/*
+ * Whether the stick routes one of two ports itself while the other is in the
+ * OLT's bridge (onu-apply's file): each port then has rules of its own.
+ */
+static bool ports_differ(void)
+{
+	return !access("/run/onu-routed-port", F_OK);
+}
+
 static int clsact_cmd(int argc, char **argv)
 {
 	char buf[MNL_SOCKET_BUFFER_SIZE];
@@ -418,6 +427,9 @@ static int filter_cmd(int argc, char **argv)
 		 */
 		if (r.untagged && r.hw && r.action == TC_RULE_PUSH)
 			r.action = TC_RULE_TRAP;
+		/* The management VLAN's trap is for both all the same. */
+		if (ports_differ() && !(r.has_vlan && r.hw && r.action == TC_RULE_TRAP))
+			r.ifindex = 0;
 		if (!err && r.ifindex)
 			err = talk(nl, tc_rule_msg(buf, &r, ++g_seq), NULL, NULL, 0,
 				   "filter not added to the second port");

@@ -13,6 +13,8 @@ void omcid_igmp(void);
 bool omcid_runs(void);
 void omcid_run(const char *mode);
 bool held_vlans(struct words *out);
+const char *routed_port(void);
+char *under_of(const char *gem, char *out);
 void held_want(struct buf *out);
 void omcid_want(struct buf *out);
 void omcid_sync(const char *want);

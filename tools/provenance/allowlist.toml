@@ -460,6 +460,17 @@ is for. The file is generated from pond/openapi.json.
 
 [[allow]]
 gate = "binaries"
+paths = ["pond/web/src/assets/v2802rh.webp"]
+provenance = """
+The maker's product picture of the V2802RH, scaled down.
+"""
+reason = """
+The panel shows the device it runs on. The picture stays its owner's; REUSE
+names it apart from the code.
+"""
+
+[[allow]]
+gate = "binaries"
 paths = ["pond/web/src/assets/wave-fiber.webp"]
 provenance = """
 The maker's product picture of the Wave Fiber, scaled down to 360 pixels.

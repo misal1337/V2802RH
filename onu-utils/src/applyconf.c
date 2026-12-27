@@ -800,13 +800,20 @@ char *lan_net(int n, char *out)
 	return out;
 }
 
+/* Whether network $1 goes nowhere: a LAN port with the stick alone behind it. */
+bool lan_alone(int n)
+{
+	return !strcmp(lan_conn(n), "none");
+}
+
 /* The connections the networks go out by, sorted, once each. */
 void lan_conns(struct words *out)
 {
 	int l[MAX_LANS], c = lans(l);
 
 	for (int i = 0; i < c; i++)
-		words_add(out, lan_conn(l[i]));
+		if (!lan_alone(l[i]))
+			words_add(out, lan_conn(l[i]));
 	words_sort(out, false, true);
 }
 
@@ -822,16 +829,16 @@ void conf_lines(struct words *lines)
 
 /*
  * The settings of CONF, and the shape they make, which no setting chooses:
- * an account or an IPoE connection makes the stick hold its connections,
+ * an account, an IPoE connection or a network makes the stick hold them,
  * and none leaves the OLT's bridge.
  */
 void load_mode(void)
 {
-	int i[MAX_IPOE];
+	int i[MAX_IPOE], l[MAX_LANS];
 
 	load();
 	snprintf(g_mode, sizeof(g_mode), "%s",
-		 have_sessions() || ipoes(i) ? "passthrough" : "bridge");
+		 have_sessions() || ipoes(i) || lans(l) ? "passthrough" : "bridge");
 }
 
 void paths(void)

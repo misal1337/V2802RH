@@ -463,6 +463,41 @@ check 'grep -qx "lan eth1 192.168.0.0/24" "$T/fw.conf" && grep -qx "lan eth0 192
 # Neither port is in the OLT's bridge: omcid leaves it out.
 check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = router ]'
 
+echo "the first port in the OLT's bridge and a network on the second, in one VLAN"
+mkdir -p "$ONU_ROOT/sys/class/net/eth1" "$ONU_ROOT/proc/sys/net/ipv4/conf/all"
+for k in tcp_fwmark_accept fwmark_reflect conf/all/src_valid_mark; do
+	echo 0 >"$ONU_ROOT/proc/sys/net/ipv4/$k"
+done
+printf 'VLAN=4094\nADDRESS=192.168.0.1/24\nIFACE=mgmt\nNAME=mgmt\n' >"$ONU_ROOT/run/onu-mgmt"
+printf '%s\n' SESSION1_VLAN=100 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
+	LAN1_ADDRESS=192.168.0.1/24 LAN1_DHCP=on LAN1_LEASE=3600 LAN1_PORT=eth1 >"$ONU_ROOT/run/onu.conf"
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = "routed eth1 100" ]'
+check '[ "$(cat "$ONU_ROOT/run/onu-routed-port")" = "$(printf "eth1\n100")" ] && [ ! -e "$ONU_ROOT/run/onu-held-vlans" ]'
+# The session waits for the bridge, and runs on it once omcid has built it.
+check '! logged "link add vlan gem256 wan100"'
+mkdir -p "$ONU_ROOT/sys/class/net/omcibr0"
+"$MODE_SCRIPT" sync 2>/dev/null
+check 'logged "link add vlan omcibr0 wan100 100"'
+# The management address stays on the first port, answered by a table of its own.
+check '[ ! -e "$ONU_ROOT/run/onu-mgmt-suppressed" ] && grep -qx "mark mgmt" "$T/guard.conf"'
+check 'has nets "rule: mark=0x4d priority=90 lookup=130"'
+check 'has nets "route: interface=mgmt target=192.168.0.0/24 table=130"'
+check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv4/tcp_fwmark_accept")" = 1 ]'
+
+echo "a LAN port that goes nowhere, beside the OLT's bridge"
+printf '%s\n' LAN1_CONN=none LAN1_ADDRESS=192.168.0.1/24 LAN1_DHCP=on LAN1_LEASE=3600 \
+	LAN1_PORT=eth1 >"$ONU_ROOT/run/onu.conf"
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = "routed eth1" ]'
+check 'has nets "interface net1: device=eth1 proto=static ipaddr=192.168.0.1/24"'
+check '! part nets | grep -q "rule: src="'
+# Its devices keep the way out they have: no router and no name server.
+check 'grep -qx "interface eth1" "$U" && ! grep -q "opt router\|opt dns" "$U"'
+rm -rf "$ONU_ROOT/sys/class/net/eth1" "$ONU_ROOT/sys/class/net/omcibr0" "$ONU_ROOT/run/onu-mgmt"
+
 echo "a network without DHCP has no server"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
 	LAN1_ADDRESS=10.0.0.1/24 LAN1_DHCP=off LAN1_LEASE=86400 >"$ONU_ROOT/run/onu.conf"

@@ -1613,6 +1613,24 @@ static bool g_router_told;
 #define HELD_PATH "/run/onu-held-vlans"
 #define HELD_MAX 8u
 
+/*
+ * The LAN port the stick routes itself, on a board with two, while the other
+ * is in the OLT's bridge: its name on the first line of ROUTED_PATH, which
+ * onu-apply writes, and the VLANs the stick's own connections run in, a VID a
+ * line, behind it. The other port alone is then the UNI side of the OLT's
+ * bridging (uni_ifname()), and the connections run on the bridge, so that a
+ * VLAN is the port's and theirs at once: the CPU is in each of them.
+ */
+#define ROUTED_PATH "/run/onu-routed-port"
+#define ROUTED_MAX 8u
+
+/* 0 for the first port, 1 for the second, -1 for none. */
+static int g_routed = -1;
+static uint16_t g_routed_vid[ROUTED_MAX];
+static size_t g_routed_n;
+
+static void routed_load(void);
+
 static uint16_t g_held[HELD_MAX];
 static size_t g_held_n;
 static bool g_held_unbridged;
@@ -1628,6 +1646,12 @@ static bool g_held_told;
 static bool g_reprogram_due;
 
 static void bridge_remove(void);
+
+/* The LAN port that is the UNI side of the OLT's bridging, or its first of two. */
+static const char *uni_ifname(void)
+{
+	return g_routed == 0 ? UNI2_IFNAME : UNI_IFNAME;
+}
 
 void omci_hw_kernel_router(bool on)
 {
@@ -1776,11 +1800,12 @@ static void kernel_tod_info(uint32_t superframe, uint64_t sec, uint32_t nsec)
  * @ifindex is the first; 0 otherwise. The two are one UNI side to the OLT's
  * bridging: what goes for the first, its bridge, its VLANs, its filters and
  * its rate, goes for the second, so that a router behind each has the whole
- * service and dials a session of its own.
+ * service and dials a session of its own. A port the stick routes itself is
+ * no part of it, and the other has no second then.
  */
 static int uni_twin(int ifindex)
 {
-	const int second = (int)if_nametoindex(UNI2_IFNAME);
+	const int second = g_routed < 0 ? (int)if_nametoindex(UNI2_IFNAME) : 0;
 
 	return second && ifindex == (int)if_nametoindex(UNI_IFNAME) ? second :
 								      0;
@@ -1808,7 +1833,7 @@ static enum omci_status kernel_fdb(struct omci_hw_fdb *out, size_t cap,
 	static uint8_t rsp[65536] __aligned(4);
 	uint8_t req[NL_HDRLEN + NL_ALIGN(sizeof(struct ndmsg))] __aligned(4);
 	struct ndmsg ndm = { .ndm_family = AF_BRIDGE };
-	const int uni = (int)if_nametoindex(UNI_IFNAME);
+	const int uni = (int)if_nametoindex(uni_ifname());
 	const int uni2 = uni_twin(uni);
 	const int pon = (int)if_nametoindex(PON_IFNAME);
 	size_t got = 0;
@@ -2238,7 +2263,7 @@ static unsigned int bridge_port_ifindex(const struct omci_hw_bridge_port *p)
 	char name[IFNAMSIZ];
 
 	if (p->port_id == OMCI_HW_BRIDGE_UNI)
-		return if_nametoindex(UNI_IFNAME);
+		return if_nametoindex(uni_ifname());
 
 	snprintf(name, sizeof(name), GEM_NAME_FMT, p->port_id);
 	return if_nametoindex(name);
@@ -2270,6 +2295,7 @@ static void held_load(void)
 	size_t n = 0, len = 0;
 	FILE *f = fopen(HELD_PATH, "re");
 
+	routed_load();
 	if (f) {
 		while (n < HELD_MAX && fscanf(f, "%u", &vid) == 1)
 			if (vid >= 1 && vid <= 4094)
@@ -2366,6 +2392,9 @@ static void cpu_vlan_sync(uint16_t vid)
 
 	if (!br)
 		return;
+	if (g_br_cpu_vid && g_br_cpu_vid != vid &&
+	    vid_in(g_routed_vid, g_routed_n, g_br_cpu_vid))
+		g_br_cpu_vid = 0;
 	if (g_br_cpu_vid && g_br_cpu_vid != vid) {
 		err = bridge_vlan_req(br, true, g_br_cpu_vid, 0, false);
 		if (err)
@@ -2557,6 +2586,23 @@ static void bridge_vlans_complete(void)
 	uni_discard_sync(drop, n_drop);
 }
 
+/* The CPU in the VLANs of the stick's own connections, which run on the bridge. */
+static void routed_vlans(int br)
+{
+	if (g_bridge_filtering != 1)
+		return;
+	for (size_t i = 0; i < g_routed_n; i++) {
+		const int err =
+			bridge_vlan_req(br, true, g_routed_vid[i], 0, true);
+
+		if (err)
+			OMCI_WARN(
+				"bridge: the CPU is not in VLAN %u, which a connection of the stick's runs in: %s (%s)",
+				g_routed_vid[i], strerror(-err),
+				omci_hw_last_extack());
+	}
+}
+
 /*
  * Put the ports into the bridge with their VIDs. VLAN filtering is on as
  * soon as one port has a VID list; with none, every frame is forwarded. A
@@ -2677,6 +2723,7 @@ kernel_bridge_apply(const struct omci_hw_bridge_port *ports, size_t n,
 	memcpy(g_br_ports, ports, n * sizeof(*ports));
 	g_br_n = n;
 	bridge_vlans_complete();
+	routed_vlans(br);
 
 	return (rejected != NULL && rejected->n) ? OMCI_DECLINED : OMCI_OK;
 }
@@ -3744,7 +3791,7 @@ static enum omci_status
 kernel_vlan_apply(const struct omci_hw_vlan_xlate *rules, size_t n,
 		  struct omci_hw_reject *rejected)
 {
-	unsigned int uni = if_nametoindex(UNI_IFNAME);
+	unsigned int uni = if_nametoindex(uni_ifname());
 	unsigned int pon = if_nametoindex(PON_IFNAME);
 	struct omci_hw_vlan_xlate xlate[OMCI_HW_VLAN_MAX_RULES];
 	uint16_t sub[OMCI_HW_VLAN_MAX_RULES];
@@ -3933,7 +3980,7 @@ kernel_vlan_apply(const struct omci_hw_vlan_xlate *rules, size_t n,
 static void bridge_remove(void)
 {
 	const int br = (int)if_nametoindex(BRIDGE_IFNAME);
-	const int uni = (int)if_nametoindex(UNI_IFNAME);
+	const int uni = (int)if_nametoindex(uni_ifname());
 	const int pon = (int)if_nametoindex(PON_IFNAME);
 
 	for (unsigned int prio = TC_PRIO_VLAN; prio < TC_PRIO_LAST; prio++) {
@@ -4277,7 +4324,7 @@ static int g_untagged_dropped = -1;
 
 static enum omci_status kernel_untagged_discard(bool on)
 {
-	const int uni = (int)if_nametoindex(UNI_IFNAME);
+	const int uni = (int)if_nametoindex(uni_ifname());
 	const struct tc_gact_rule r = {
 		.proto = ETH_P_ALL,
 		.icmp_type = -1,
@@ -4399,7 +4446,7 @@ static bool g_uni_drop_clear;
 
 static void uni_discard_sync(const uint16_t *vids, size_t n)
 {
-	const int uni = (int)if_nametoindex(UNI_IFNAME);
+	const int uni = (int)if_nametoindex(uni_ifname());
 	bool same = n == g_uni_drop_n && g_uni_drop_clear;
 	int err;
 
@@ -4465,7 +4512,7 @@ static bool mac_any(const uint8_t *mask)
 static enum omci_status kernel_filter_apply(const struct omci_hw_filter *rules,
 					    size_t n)
 {
-	const int uni = (int)if_nametoindex(UNI_IFNAME);
+	const int uni = (int)if_nametoindex(uni_ifname());
 	const int pon = (int)if_nametoindex(PON_IFNAME);
 	unsigned int up = 0, down = 0;
 	int err = 0;
@@ -4802,7 +4849,7 @@ static enum omci_status kernel_mcast_send(uint16_t port_id,
 	if (g_mc_tx < 0)
 		g_mc_tx = socket(AF_PACKET, SOCK_RAW | SOCK_CLOEXEC, 0);
 	if (port_id == OMCI_HW_MCAST_UNI)
-		snprintf(name, sizeof(name), "%s", UNI_IFNAME);
+		snprintf(name, sizeof(name), "%s", uni_ifname());
 	else
 		snprintf(name, sizeof(name), GEM_NAME_FMT, port_id);
 	sll.sll_ifindex = (int)if_nametoindex(name);
@@ -4938,7 +4985,8 @@ static int mcast_side(int ifindex)
 
 	if (!if_indextoname((unsigned int)ifindex, name))
 		return 0;
-	if (strcmp(name, UNI_IFNAME) == 0 || strcmp(name, UNI2_IFNAME) == 0)
+	if (strcmp(name, uni_ifname()) == 0 ||
+	    (g_routed < 0 && strcmp(name, UNI2_IFNAME) == 0))
 		return 1;
 	return sscanf(name, GEM_NAME_FMT "%n", &port, &n) == 1 &&
 			       name[n] == '\0' ?
@@ -5115,7 +5163,7 @@ static enum omci_status kernel_mcast_groups(struct omci_hw_mcast_group *out,
 	if (bridge_out())
 		return OMCI_OK;
 	bpm.ifindex = if_nametoindex(BRIDGE_IFNAME);
-	w.uni = (int)if_nametoindex(UNI_IFNAME);
+	w.uni = (int)if_nametoindex(uni_ifname());
 	if (!bpm.ifindex || !w.uni)
 		return OMCI_OK;
 
@@ -5212,13 +5260,68 @@ static enum omci_status mdb_change_one(const struct omci_hw_mcast_group *g,
 	return OMCI_OK;
 }
 
+/*
+ * Read the port the stick routes itself again (ROUTED_PATH). When it is
+ * another, or its VLANs are, all that the OLT's bridging put on the ports of
+ * before goes, and the whole data path is programmed again.
+ */
+static void routed_load(void)
+{
+	uint16_t vids[ROUTED_MAX];
+	char name[IFNAMSIZ] = "";
+	unsigned int vid;
+	int port = -1, uni;
+	size_t n = 0;
+	FILE *f = fopen(ROUTED_PATH, "re");
+
+	if (f) {
+		if (fscanf(f, "%15s", name) == 1) {
+			if (!strcmp(name, UNI_IFNAME))
+				port = 0;
+			else if (!strcmp(name, UNI2_IFNAME))
+				port = 1;
+		}
+		while (port >= 0 && n < ROUTED_MAX && fscanf(f, "%u", &vid) == 1)
+			if (vid >= 1 && vid <= 4094)
+				(void)vid_put(vids, &n, ROUTED_MAX,
+					      (uint16_t)vid);
+		fclose(f);
+	}
+	if (port == g_routed && n == g_routed_n &&
+	    !memcmp(vids, g_routed_vid, n * sizeof(*vids)))
+		return;
+
+	uni = (int)if_nametoindex(uni_ifname());
+	bridge_remove();
+	if (uni) {
+		(void)mcast_traps(uni, false);
+		for (unsigned int i = 0; i < TC_PRIO_UNTAGGED_N; i++)
+			(void)tc_filter_del(uni, TC_PRIO_UNTAGGED + i);
+		for (unsigned int i = 0; i < OMCI_HW_FILTER_MAX; i++)
+			(void)tc_filter_del(uni, FILTER_PRIO + i);
+	}
+	g_mc_trap = -1;
+	g_untagged_dropped = -1;
+	g_reprogram_due = true;
+
+	g_routed = port;
+	memcpy(g_routed_vid, vids, n * sizeof(*vids));
+	g_routed_n = n;
+	if (port < 0)
+		OMCI_INFO("ports: the OLT's bridging has every LAN port");
+	else
+		OMCI_INFO(
+			"ports: the stick routes %s itself; the OLT's bridging has %s",
+			name, uni_ifname());
+}
+
 static enum omci_status mdb_change(const struct omci_hw_mcast_group *g,
 				   bool add)
 {
-	enum omci_status st = mdb_change_one(g, add, UNI_IFNAME);
+	enum omci_status st = mdb_change_one(g, add, uni_ifname());
 
 	/* The second port's answer matters to nobody: the first's counts. */
-	if (if_nametoindex(UNI2_IFNAME))
+	if (g_routed < 0 && if_nametoindex(UNI2_IFNAME))
 		(void)mdb_change_one(g, add, UNI2_IFNAME);
 	return st;
 }
@@ -5263,7 +5366,7 @@ static enum omci_status kernel_mcast_port(const struct omci_hw_mcast_port *cfg)
 	size_t off, nest, dlen = 0, ilen = 0;
 	int br, uni, err;
 
-	uni = (int)if_nametoindex(UNI_IFNAME);
+	uni = (int)if_nametoindex(uni_ifname());
 	/* Without the bridge sfp is no bridge port, and nothing is trapped. */
 	if (uni && g_mc_trap != (int)(cfg->trap && !bridge_out())) {
 		err = mcast_traps(uni, cfg->trap && !bridge_out());

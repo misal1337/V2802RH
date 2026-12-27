@@ -218,10 +218,81 @@ bool held_vlans(struct words *out)
 	return true;
 }
 
+/* Whether the OLT translates another VLAN of the subscriber's into VLAN $1. */
+static bool xlated_into(const char *vid)
+{
+	struct words lines = { 0 };
+	char path[PATH_MAX];
+	struct buf b = { 0 };
+	bool found = false;
+
+	cat(PATHF(path, "%s/run/omcid/xlate", g_root), &b);
+	words_lines(&lines, buf_str(&b));
+	for (size_t i = 0; i < lines.n && !found; i++) {
+		struct words f = { 0 };
+
+		words_split(&f, lines.v[i]);
+		found = f.n >= 2 && !strcmp(f.v[1], vid) && strcmp(f.v[0], vid);
+		words_free(&f);
+	}
+	words_free(&lines);
+	buf_free(&b);
+	return found;
+}
+
+/*
+ * The LAN port the stick routes itself while the other of two stays in the
+ * OLT's bridge: the one that untagged networks are on, where they are on one
+ * alone; empty otherwise. The stick's connections then run on the bridge
+ * (under_of()), in VLANs that may be the bridged port's too. A session on a
+ * whole GEM port, one that hands its address to a router and one in a VLAN
+ * the OLT translates have no such bridge: the bridge gives way to them, as
+ * it does on a board with one port.
+ */
+const char *routed_port(void)
+{
+	int l[MAX_LANS], c = lans(l), s[MAX_SESSIONS], cs = sessions(s);
+	struct words held = { 0 };
+	bool on[2] = { false, false }, ok;
+	char path[PATH_MAX], ifn[VAL];
+
+	for (int i = 0; i < c; i++)
+		if (is_port(lan_if(l[i], ifn)))
+			on[!strcmp(ifn, "eth1")] = true;
+	if (on[0] == on[1] || !exists(PATHF(path, "%s/eth1", NET)))
+		return "";
+	for (int i = 0; i < cs; i++)
+		if (strcmp(setting(s[i], "PASS"), "off"))
+			return "";
+	ok = held_vlans(&held);
+	for (size_t i = 0; i < held.n && ok; i++)
+		ok = !xlated_into(held.v[i]);
+	words_free(&held);
+	if (!ok)
+		return "";
+	return on[1] ? "eth1" : "eth0";
+}
+
+/*
+ * What a connection's VLAN interface is made on: its GEM interface $1, or
+ * the OLT's bridge while a port is in it beside the stick's own; empty while
+ * omcid has not built that yet.
+ */
+char *under_of(const char *gem, char *out)
+{
+	char path[PATH_MAX];
+
+	copy_val(out, gem);
+	if (*gem && *routed_port())
+		copy_val(out, exists(PATHF(path, "%s/omcibr0", NET)) ? "omcibr0" : "");
+	return out;
+}
+
 /*
  * What omcid is to do beside the sessions: "held VID...", the OLT's bridge
- * without the VLANs the sessions hold; "router", without the OLT's bridge,
- * beside a session that holds a whole GEM port.
+ * without the VLANs the sessions hold; "routed PORT VID...", the OLT's bridge
+ * on the other port alone, with the sessions on it; "router", without the
+ * OLT's bridge, beside a session that holds a whole GEM port.
  */
 void held_want(struct buf *out)
 {
@@ -230,6 +301,14 @@ void held_want(struct buf *out)
 	char ifn[VAL];
 
 	buf_reset(out);
+	if (*routed_port()) {
+		buf_printf(out, "routed %s", routed_port());
+		held_vlans(&held);
+		for (size_t n = 0; n < held.n; n++)
+			buf_printf(out, " %s", held.v[n]);
+		words_free(&held);
+		return;
+	}
 	/*
 	 * An untagged HGU LAN assigns its IP directly on its port. If omcid runs
 	 * in bridge ("held") mode and enslaves eth0 into omcibr0 when O5
@@ -272,12 +351,17 @@ void omcid_want(struct buf *out)
  */
 static void bridge_down(void)
 {
-	static const char *const devs[] = { "eth0", "pon" };
+	static const char *const devs[] = { "eth0", "pon", "eth1" };
+	char path[PATH_MAX];
 
 	run(RUN_QUIET_ERR, "onu-nl", "link", "del", "omcibr0", NULL);
 	for (size_t d = 0; d < ARRAY_SIZE(devs); d++) {
 		struct words prefs = { 0 };
 		struct buf out = { 0 };
+
+		/* A mix of ports leaves filters on the second that the first has not. */
+		if (d == 2 && !exists(PATHF(path, "%s/eth1", NET)))
+			continue;
 
 		run_out(RUN_QUIET_ERR, &out, "onu-nl", "filter", "prefs", devs[d], NULL);
 		words_split(&prefs, buf_str(&out));
@@ -302,26 +386,35 @@ static void bridge_down(void)
  */
 void omcid_sync(const char *want)
 {
-	char path[PATH_MAX], held[PATH_MAX];
+	char path[PATH_MAX], held[PATH_MAX], routed[PATH_MAX];
 	struct buf told = { 0 };
 
 	PATHF(path, "%s/run/onu-omcid", g_root);
 	PATHF(held, "%s/run/onu-held-vlans", g_root);
+	PATHF(routed, "%s/run/onu-routed-port", g_root);
 	cat(path, &told);
 	if (!strcmp(buf_str(&told), want)) {
 		buf_free(&told);
 		return;
 	}
+	/* From a mix of ports to none the bridge is built again, on both. */
+	if (starts(buf_str(&told), "routed ") && !starts(want, "routed ")) {
+		rm_f(routed);
+		bridge_down();
+	}
 	buf_free(&told);
-	if (starts(want, "held ")) {
+	if (starts(want, "held ") || starts(want, "routed ")) {
+		const bool mix = starts(want, "routed ");
 		struct buf vids = { 0 };
 
-		buf_puts(&vids, want + 5);
+		buf_puts(&vids, want + (mix ? 7 : 5));
 		for (size_t i = 0; i < vids.len; i++)
 			if (vids.p[i] == ' ')
 				vids.p[i] = '\n';
 		buf_puts(&vids, "\n");
-		write_text(held, vids.p, vids.len);
+		write_text(mix ? routed : held, vids.p, vids.len);
+		if (mix)
+			rm_f(held);
 		buf_free(&vids);
 		bridge_down();
 		omcid_run("bridge");

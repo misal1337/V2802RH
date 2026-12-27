@@ -102,6 +102,7 @@ int ipoe_main6(void);
 bool in_passthrough(void);
 int lans(int *out);
 const char *lan_port(int n);
+bool lan_alone(int n);
 bool is_port(const char *ifn);
 char *lan_if(int n, char *out);
 const char *lan_conn(int n);

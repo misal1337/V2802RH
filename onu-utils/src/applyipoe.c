@@ -32,6 +32,7 @@
 #include "applyconn.h"
 #include "applyhost.h"
 #include "applyipoe.h"
+#include "applyomcid.h"
 #include "applyutil.h"
 
 /* The GEM interface of IPoE connection $1, as a session's (conn_gem()). */
@@ -39,7 +40,11 @@ static char *ipoe_gem(int k, char *out)
 {
 	char v[VAL];
 
-	return conn_gem(ipoe_setting(k, "GEM"), ipoe_vlan(k, v), out);
+	conn_gem(ipoe_setting(k, "GEM"), ipoe_vlan(k, v), out);
+	/* On the bridge of a mix of ports it waits for omcid to build it. */
+	if (!*under_of(out, v))
+		out[0] = '\0';
+	return out;
 }
 
 /*
@@ -57,6 +62,8 @@ static void ipoe_makings(int k, const char *gem, struct buf *out)
 		if (*s == ' ')
 			*s = ',';
 	buf_reset(out);
+	if (strcmp(under_of(gem, dev), gem))
+		buf_printf(out, "%s ", dev);
 	buf_printf(out, "%s %s %s %s mac=%s route=%s ", gem, ipoe_dev(k, dev),
 		   ipoe_setting(k, "KIND"), ipoe_setting(k, "FAMILY"), ipoe_setting(k, "MAC"),
 		   is_main_route("ipoe", k) ? "1" : "");
@@ -232,6 +239,7 @@ static void ipoe_static(int k)
 static void ipoe_up(int k, const char *gem)
 {
 	char d[PATH_MAX], path[PATH_MAX], dev[VAL], vlan[VAL], mac[VAL], name[32], script[PATH_MAX];
+	char under[VAL];
 	struct buf makings = { 0 };
 	mode_t mask;
 
@@ -239,7 +247,8 @@ static void ipoe_up(int k, const char *gem)
 	PATHF(d, "%s/%d", IPOE_DIR, k);
 	if (!dev_shared(d, dev) || !exists(PATHF(path, "%s/%s", NET, dev))) {
 		run(0, "onu-nl", "link", "set", gem, "up", NULL);
-		run(0, "onu-nl", "link", "add", "vlan", gem, dev, ipoe_vlan(k, vlan), NULL);
+		run(0, "onu-nl", "link", "add", "vlan", under_of(gem, under), dev,
+		    ipoe_vlan(k, vlan), NULL);
 		copy_val(mac, ipoe_setting(k, "MAC"));
 		if (!*mac)
 			pon_mac(mac);

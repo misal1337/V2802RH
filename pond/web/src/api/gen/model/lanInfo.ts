@@ -31,4 +31,6 @@ export interface LanInfo {
   ipv6_subnet?: string;
   ipv6_mode?: string;
   ipv6_address?: string;
+  /** The LAN port it is on: "eth1" for the second; "" for the first, and none from a stick of before. */
+  port?: string;
 }
