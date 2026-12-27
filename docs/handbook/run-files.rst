@@ -131,6 +131,11 @@ Shared by two components
      - What sets the clock and how near it is: the source in use, the state,
        the offset, and what each source last gave, ``KEY=value`` lines
        (``timed/README.rst``).
+   * - ``/run/ddnsd/state``, ``/run/ddnsd/own``
+     - ``ddnsd``, the second at its start by ``onu-config ddns``
+     - ``pond`` the first, ``ddnsd`` the second
+     - What became of each name, a line for IPv4, IPv6 and the certificate; and
+       the chain of the certificate in force, without its key.
    * - ``/run/omcid/ctl``
      - ``omcid``
      - ``omcivlan`` and ``omcitap`` of the RAM image
@@ -284,6 +289,14 @@ Private to one program or to onu-utils
    * - ``/run/onu-pond-monitor-token``
      - The read-only monitoring key ``onu-config load`` read from the store,
        which ``onu-config monitor install`` hands to ``pond``.
+   * - ``/run/onu-ddns``, ``/run/onu-ddns-public``
+     - The names at Dynamic DNS providers ``onu-config load`` read from the
+       store: with their passwords, for ``ddnsd``'s account alone, and without
+       them, which ``pond`` shows and ``onu-apply`` reads.
+   * - ``/run/onu-conns``
+     - The connections that are up, a line each: its name, interface, address,
+       name servers and local networks. ``onu-apply`` writes it and ``ddnsd``
+       reads it.
    * - ``/run/onu-dns``, ``/run/onu-pass``, ``/run/onu-pass-proxy``,
        ``/run/onu-lan``
      - The name servers, the address handed on to the host, the gateway the

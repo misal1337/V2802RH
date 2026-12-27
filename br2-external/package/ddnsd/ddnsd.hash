@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 misal1337
+#
+# The licence texts of the repository (LICENSES/), computed locally. The
+# source is a directory of this repository, so it has no hash of its own.
+sha256  8780e78a1a737e127f25a65f6d95269bffd36158dc261114de7859b490bfc5aa  LICENSES/preferred/GPL-2.0-only.txt
+sha256  771bf18c8633ea69ec9b07d2e604c4b99b7bef41b0f5ce6385d24df4448f61ca  third_party/bearssl/LICENSE.txt

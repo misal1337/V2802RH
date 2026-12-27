@@ -537,5 +537,60 @@ script tls install
 check '[ $rc -eq 1 ] && said "tls.own is not the status daemon"'
 teardown
 
+echo "names at Dynamic DNS providers: kept, told apart, their secrets hidden"
+setup
+printf '#!/bin/sh\necho "onu-svc $*" >>"%s/svc.log"\n' "$T" >"$T/bin/onu-svc"
+printf '#!/bin/sh\necho "onu-apply $*" >>"%s/apply.log"\n' "$T" >"$T/bin/onu-apply"
+chmod +x "$T/bin"/*
+printf '%s\n' ID=2 SERVICE=duckdns.org HOST=me.duckdns.org 'PASS=t=o k' CONN=pppoe:1 \
+	FAMILY=both CA=letsencrypt EMAIL=a@example.com ON=on USER= >"$T/in"
+script ddns set
+check '[ $rc -eq 0 ] && stored "DDNS2_PASS=t=o k" && stored DDNS2_FAMILY=both'
+check '! onu-config --store "$ONU_STORE" list | grep -q "^DDNS2_USER"'
+check 'grep -qxF "DDNS2_PASS=t=o k" "$ONU_ROOT/run/onu-ddns"'
+check '[ "$(ls -l "$ONU_ROOT/run/onu-ddns" | cut -c1-10)" = -rw-r----- ]'
+check 'grep -q "chown root:ddns $ONU_ROOT/run/onu-ddns" "$T/chown.log"'
+check 'grep -qx DDNS2_PASS_SET=1 "$ONU_ROOT/run/onu-ddns-public" && ! grep -q "t=o k" "$ONU_ROOT/run/onu-ddns-public"'
+check 'grep -qx "onu-svc start ddns -l -u ddns -- /usr/sbin/ddnsd" "$T/svc.log"'
+sleep 0.2
+check 'grep -qx "onu-apply omcid" "$T/apply.log"'
+# A change without the token keeps it; an empty one takes it away.
+printf '%s\n' ID=2 SERVICE=duckdns.org HOST=you.duckdns.org FAMILY=6 ON=on >"$T/in"
+script ddns set
+check '[ $rc -eq 0 ] && stored "DDNS2_PASS=t=o k" && stored DDNS2_HOST=you.duckdns.org && stored DDNS2_FAMILY=6'
+check '! onu-config --store "$ONU_STORE" list | grep -q "^DDNS2_CA\|^DDNS2_CONN"'
+# The certificate in force goes along, without its key.
+mkdir -p "$ONU_ROOT/run/pond"
+script tls
+printf 'KEY=%s\nCHAIN=QUFB\n' "$KEY" >"$T/in"
+script tls own
+: >"$T/in"
+script ddns install
+check '[ $rc -eq 0 ] && [ "$(cat "$ONU_ROOT/run/ddnsd/own")" = QUFB ]'
+# At boot it comes back from the store, and none of it is a setting.
+rm -rf "$ONU_ROOT/run/onu-ddns" "$ONU_ROOT/run/onu-ddns-public"
+script load
+check 'grep -qxF "DDNS2_PASS=t=o k" "$ONU_ROOT/run/onu-ddns" && ! grep -q DDNS "$ONU_ROOT/run/onu.conf" 2>/dev/null'
+# What is refused changes nothing.
+cp "$ONU_STORE" "$T/before"
+for bad in ID=5 ID=0 ID=x 'HOST=a b' 'HOST=a;b' FAMILY=5 CA=google CONN=eth0 'SERVICE=../x' X=1 \
+	"$(printf 'EMAIL=a\001')"; do
+	{
+		printf '%s\n' ID=1 SERVICE=dyn.com HOST=a.example.com FAMILY=4 ON=on | grep -v "^${bad%%=*}="
+		printf '%s\n' "$bad"
+	} >"$T/in"
+	script ddns set
+	check '[ $rc -eq 1 ] && said "not a name at a provider" && cmp -s "$ONU_STORE" "$T/before"'
+done
+# Removed: nothing of it stays, and ddnsd stops.
+printf '%s\n' ID=2 SERVICE= >"$T/in"
+script ddns set
+check '[ $rc -eq 0 ] && ! onu-config --store "$ONU_STORE" list | grep -q "^DDNS"'
+check '[ ! -e "$ONU_ROOT/run/onu-ddns" ] && [ ! -e "$ONU_ROOT/run/onu-ddns-public" ] && [ ! -e "$ONU_ROOT/run/ddnsd" ]'
+check '[ "$(tail -n 1 "$T/svc.log")" = "onu-svc stop ddns" ]'
+script ddns
+check '[ $rc -eq 2 ]'
+teardown
+
 echo "test_onu_config_keys: $checks checks, $failures failed"
 [ "$failures" -eq 0 ]

@@ -1,0 +1,6 @@
+{
+	"user": "ddns",
+	"access": {
+		"onu-act": { "methods": [ "ddns_cert" ] }
+	}
+}

@@ -43,6 +43,7 @@ SOURCES = (
     "pppoed/src",
     "dhcp6d/src",
     "timed/src",
+    "ddnsd/src",
     "br2-external/board",
 )
 SKIP_DIRS = {"tests", "build", ".git", "__pycache__"}

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 misal1337
+
+config BR2_PACKAGE_DDNSD
+	bool "ddnsd"
+	help
+	  Names at Dynamic DNS providers kept pointed at the stick's
+	  address on the internet, and a certificate for the panel from
+	  Let's Encrypt or ZeroSSL. From ddnsd/ in this repository, with
+	  BearSSL.

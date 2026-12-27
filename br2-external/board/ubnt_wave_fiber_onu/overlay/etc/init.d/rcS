@@ -412,6 +412,12 @@ mkdir -p /run/timed && chown ntp:ntp /run/timed && chmod 755 /run/timed ||
 	warn "no directory for the time daemon's state"
 onu-svc start time -l -- /usr/lib/onu/onu-run time || warn "the clock is not set"
 
+# The names at Dynamic DNS providers, on a board whose image has ddnsd: it
+# starts only with a name set up (onu-config ddns).
+if [ -x /usr/sbin/ddnsd ]; then
+	onu-config ddns install || warn "the names at Dynamic DNS providers are not kept"
+fi
+
 # The SHA-256 and the signature of each bank, which the panel shows beside
 # each system (onu-update status): a bank takes some 3 s to read, so
 # onu-update reads them once, now that the rest has started, in the

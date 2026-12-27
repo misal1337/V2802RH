@@ -147,10 +147,11 @@ done
 # password or a shell, which no one logs in with (ADR 0011): pond, the status
 # daemon, ntp, the time daemon timed's, the DHCPv6 daemon dhcp6d, the PPPoE
 # client pppoed, the OMCI daemon omcid and dhcpc, the DHCP client of the IPoE
-# connections, started by onu-drop with the powers each needs. The image is
+# connections, started by onu-drop with the powers each needs, and ddns, the
+# Dynamic DNS client ddnsd's, which needs none. The image is
 # made from a copy of this directory (post-image.sh), not by the build
 # system's own making of accounts, so they are written here, once, with the
-# uid and gid 200 to 205. /etc/shadow becomes
+# uid and gid 200 to 206. /etc/shadow becomes
 # /etc/shadow.image, from which the boot writes every account but root's as
 # it is.
 account() {
@@ -178,6 +179,9 @@ account "$1/etc/shadow" omcid "omcid:*:::::::"
 account "$1/etc/passwd" dhcpc "dhcpc:x:205:205:The DHCP client:/var/empty:/bin/false"
 account "$1/etc/group" dhcpc "dhcpc:x:205:"
 account "$1/etc/shadow" dhcpc "dhcpc:*:::::::"
+account "$1/etc/passwd" ddns "ddns:x:206:206:The Dynamic DNS client:/var/empty:/bin/false"
+account "$1/etc/group" ddns "ddns:x:206:"
+account "$1/etc/shadow" ddns "ddns:*:::::::"
 # The group onu: the accounts of the programs that write into a session's
 # directory or an IPoE connection's, which onu-apply makes the group's.
 account "$1/etc/group" onu "onu:x:210:dhcp6d,pppoed,dhcpc"

@@ -141,6 +141,9 @@ static void test_values_in_their_places(void)
 	CHECK(!strcmp(run("tls_key_new", NULL, &bad), "/usr/sbin/onu-config tls new"));
 	CHECK(!strcmp(run("tls_own_store", NULL, &bad), "/usr/sbin/onu-config tls own"));
 	CHECK(act_find("tls_own_store")->input);
+	CHECK(!strcmp(run("ddns_set", NULL, &bad), "/usr/sbin/onu-config ddns set"));
+	CHECK(!strcmp(run("ddns_cert", NULL, &bad), "/usr/sbin/onu-config tls own"));
+	CHECK(act_find("ddns_set")->input && act_find("ddns_cert")->input);
 	CHECK(!strcmp(run("tls_own_remove", NULL, &bad), "/usr/sbin/onu-config tls self-signed"));
 	CHECK(!strcmp(run("restart_keep", NULL, &bad), "/usr/lib/onu/onu-restart"));
 	CHECK(act_find("restart_keep")->background);

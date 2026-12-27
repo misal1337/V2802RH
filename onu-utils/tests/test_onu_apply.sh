@@ -666,6 +666,17 @@ check '[ "$(grep -c "^fwd" "$F")" -eq 1 ]'
 : >"$LOG"
 "$MODE_SCRIPT" sync 2>/dev/null
 check '! logged "^onu-fw"'
+# The connections that are up, for ddnsd: with their servers and networks.
+check 'grep -qx "ipoe:1 wan420 192.0.2.10 [0-9.,]* net1" "$ONU_ROOT/run/onu-conns"'
+# With a name of ddnsd's the panel answers to it from the network, and from
+# there alone.
+echo DDNS1_SERVICE=dyn.com >"$ONU_ROOT/run/onu-ddns-public"
+"$MODE_SCRIPT" sync 2>/dev/null
+check 'grep -qx "fwd net1 192.0.2.10 tcp 443 192.168.1.1 443" "$F" &&
+	grep -qx "fwd net1 192.0.2.10 tcp 80 192.168.1.1 80" "$F" && [ "$(grep -c "^fwd wan420" "$F")" -eq 1 ]'
+rm "$ONU_ROOT/run/onu-ddns-public"
+"$MODE_SCRIPT" sync 2>/dev/null
+check '! grep -q "^fwd net1" "$F"'
 teardown
 
 echo "the firewall's defaults and its rules that allow, in their order"

@@ -108,6 +108,12 @@ jobs:
             build-kernel/two_ports build-kernel/test_hw_kernel
       - name: A session on each port
         run: sudo omcid/tests/kernel/two-ports.sh omcid/build-kernel/two_ports
+      - name: The router's side, with ddnsd
+        if: always()
+        run: |
+          make -s -C onu-utils CPPFLAGS="-isystem $PWD/hdr/include" build/onu-fw
+          make -s -C ddnsd
+          sudo onu-utils/tests/kernel/router-ns.sh onu-utils/build/onu-fw ddnsd/build/ddnsd
       - name: The backend against the kernel
         if: always()
         run: sudo omcid/build-kernel/test_hw_kernel

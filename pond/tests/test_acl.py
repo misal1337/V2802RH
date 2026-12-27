@@ -5,7 +5,7 @@
 (ONU_UTILS/src/act.c) agree. A method of the table that pond's sources name
 must be in the list, or ubusd refuses pond the call and the page shows nothing
 for it; a method of the list must be in the table, or it is a typo that
-allows nothing. The methods that omcid and dhcp6d call for themselves are not
+allows nothing. The methods that omcid, dhcp6d and ddnsd call for themselves are not
 pond's: the list must not give them to it. Run from pond's directory.
 """
 
@@ -16,7 +16,7 @@ import sys
 
 
 # The methods of the programs that tell of a change they publish (onu-call).
-OTHERS = {"omcid", "dhcp6d"}
+OTHERS = {"omcid", "dhcp6d", "ddns_cert"}
 
 
 def main():

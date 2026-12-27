@@ -99,6 +99,10 @@ SSHKEY=$RUN/onu-ssh-key
 HOSTKEY=$RUN/dropbear/host_key
 TOKEN=$RUN/onu-pond-token
 MONITOR_TOKEN=$RUN/onu-pond-monitor-token
+DDNS=$RUN/onu-ddns
+DDNS_PUBLIC=$RUN/onu-ddns-public
+DDNS_DIR=$RUN/ddnsd
+DDNS_MAX=4
 POND_DIR=$RUN/pond
 SOURCE=$RUN/onu-identity-source
 WAITS=$RUN/onu-identity-waits
@@ -309,11 +313,12 @@ load() {
 	}
 	umask 077
 	rm -f "$CONF.new" "$CREDS"*.new "$AUTH.new" "$SYSTEM.new" "$PD"* "$TLS.new" \
-		"$TLS_OWN.new" "$SSHKEY.new" "$TOKEN.new" "$MONITOR_TOKEN.new"
+		"$TLS_OWN.new" "$SSHKEY.new" "$TOKEN.new" "$MONITOR_TOKEN.new" "$DDNS.new"
 	printf '%s\n' "$list" | awk -v conf="$CONF.new" \
 		-v creds="$CREDS" -v auth="$AUTH.new" -v max="$MAX_SESSIONS" \
 		-v sys="$SYSTEM.new" -v pd="$PD" -v tls="$TLS.new" -v ssh="$SSHKEY.new" \
-		-v tok="$TOKEN.new" -v mon="$MONITOR_TOKEN.new" -v own="$TLS_OWN.new" '
+		-v tok="$TOKEN.new" -v mon="$MONITOR_TOKEN.new" -v own="$TLS_OWN.new" \
+		-v ddns="$DDNS.new" '
 		{
 			i = index($0, "=")
 			if (i < 2)
@@ -338,6 +343,8 @@ load() {
 		k == "POND_TOKEN" { if (v != "") print v > tok; next }
 		k == "POND_MONITOR_TOKEN" { if (v != "") print v > mon; next }
 		k ~ /^SYS_/ { if (v != "") print substr(k, 5) "=" v > sys; next }
+		# The names at Dynamic DNS providers: onu-config ddns.
+		k ~ /^DDNS[1-9]_/ { if (v != "") print k "=" v > ddns; next }
 		k ~ /^PD[1-9]_HOST$/ {
 			if (v != "")
 				print v > (pd substr(k, 3, 1))
@@ -412,6 +419,11 @@ load() {
 		mv "$MONITOR_TOKEN.new" "$MONITOR_TOKEN"
 	else
 		rm -f "$MONITOR_TOKEN"
+	fi
+	if [ -e "$DDNS.new" ]; then
+		mv "$DDNS.new" "$DDNS"
+	else
+		rm -f "$DDNS"
 	fi
 	[ -n "$known" ] && [ -z "$list" ] && first_password
 	[ -n "$known" ] && [ -z "$list" ] && first_management
@@ -751,6 +763,91 @@ give_pond() {
 install_tls() {
 	[ -d "$POND_DIR" ] || return 0
 	give_pond "$TLS" tls.key && give_pond "$TLS_OWN" tls.own
+}
+
+# The names at Dynamic DNS providers, DDNSn_KEY, in force: the file with the
+# passwords for the account ddns alone, a copy of it without them for the
+# status daemon and onu-apply, and ddnsd started again, or stopped without a
+# name. It gets the chain of the own certificate, which is no secret, to tell
+# when to ask for the next; its state starts anew.
+ddns_install() {
+	rm -rf "$DDNS_DIR"
+	if ! grep -q '^DDNS[1-9]_SERVICE=.' "$DDNS" 2>/dev/null; then
+		rm -f "$DDNS" "$DDNS_PUBLIC"
+		onu-svc stop ddns >/dev/null 2>&1
+		return 0
+	fi
+	chown root:ddns "$DDNS" && chmod 640 "$DDNS" &&
+		sed 's/^\(DDNS[1-9]_\)\(PASS\|URL\)=.*/\1\2_SET=1/' "$DDNS" >"$DDNS_PUBLIC.new" &&
+		chmod 644 "$DDNS_PUBLIC.new" && mv "$DDNS_PUBLIC.new" "$DDNS_PUBLIC" &&
+		mkdir -p "$DDNS_DIR" && chmod 755 "$DDNS_DIR" || return 1
+	if [ -s "$TLS_OWN" ]; then
+		(umask 022 && sed -n 2p "$TLS_OWN" >"$DDNS_DIR/own")
+	fi
+	chown -R ddns:ddns "$DDNS_DIR" || return 1
+	onu-svc start ddns -l -u ddns -- /usr/sbin/ddnsd
+}
+
+# Set, change or remove one name, of lines KEY=VALUE on the standard input: ID,
+# 1 to DDNS_MAX, and SERVICE, HOST, USER, PASS, URL, CONN, FAMILY (4, 6 or
+# both), CA, EMAIL and ON. An empty SERVICE removes it. PASS and URL that are
+# not given stay as they are, as the panel, which never sees them, sends none.
+ddns_set() {
+	[ -n "$STORE" ] || {
+		log "no store: the name would last until the next start"
+		return 1
+	}
+	lines=$(awk -v max="$DDNS_MAX" '
+		BEGIN {
+			n = split("SERVICE HOST USER PASS URL CONN FAMILY CA EMAIL ON", key, " ")
+			for (i = 1; i <= n; i++)
+				known[key[i]] = 1
+		}
+		{
+			i = index($0, "=")
+			k = substr($0, 1, i - 1)
+			if (k == "ID")
+				id = substr($0, i + 1)
+			else if (i > 1 && k in known)
+				val[k] = substr($0, i + 1)
+			else
+				bad = 1
+		}
+		/[^ -~]/ { bad = 1 }
+		END {
+			if (bad || id !~ /^[1-9]$/ || id > max || !("SERVICE" in val))
+				exit 1
+			if (val["SERVICE"] == "") {
+				for (i = 1; i <= n; i++)
+					print "-DDNS" id "_" key[i]
+				exit 0
+			}
+			if (val["SERVICE"] !~ /^[a-z0-9.-]+$/ || val["HOST"] !~ /^[A-Za-z0-9._-]+$/ ||
+			    val["CONN"] !~ /^((pppoe|ipoe):[1-9][0-9]*)?$/ ||
+			    val["FAMILY"] !~ /^(4|6|both)$/ || val["CA"] !~ /^(letsencrypt|zerossl)?$/)
+				exit 1
+			for (i = 1; i <= n; i++) {
+				k = key[i]
+				if (!(k in val) && (k == "PASS" || k == "URL"))
+					continue
+				if (val[k] == "")
+					print "-DDNS" id "_" k
+				else
+					print "DDNS" id "_" k "=" val[k]
+			}
+		}') || {
+		log "not a name at a provider"
+		return 1
+	}
+	printf '%s\n' "$lines" | onu-config --store "$STORE" import || {
+		log "the name is not kept: the store refused it"
+		return 1
+	}
+	(umask 077 && contents | grep '^DDNS[1-9]_' >"$DDNS.new")
+	mv "$DDNS.new" "$DDNS" || return 1
+	ddns_install || return 1
+	# The panel by the name from the local networks (lans_fw()).
+	onu-apply omcid >/dev/null 2>&1 </dev/null &
 }
 
 # A new key for the panel in place of the one in force, kept in the store
@@ -1156,6 +1253,19 @@ token)
 	;;
 monitor)
 	monitor "${2:-}"
+	;;
+ddns)
+	case ${2:-} in
+	set) ddns_set ;;
+	install)
+		ddns_install || exit 1
+		[ ! -s "$DDNS" ] || onu-apply omcid >/dev/null 2>&1 </dev/null &
+		;;
+	*)
+		echo "usage: onu-config ddns set|install" >&2
+		exit 2
+		;;
+	esac
 	;;
 *)
 	echo "usage: onu-config load|save|identity|password|auth HASH|system|pd N|tls|ssh" >&2

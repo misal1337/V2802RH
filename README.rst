@@ -643,6 +643,8 @@ Repository map
      - The PPPoE client, one for each session
    * - `dhcp6d/ <dhcp6d/README.rst>`__
      - Hands a PPPoE session's IPv6 prefix on to the router behind the stick
+   * - `ddnsd/ <ddnsd/README.rst>`__
+     - The Dynamic DNS client, which also gets the panel's certificate.
    * - `timed/ <timed/README.rst>`__
      - The stick's clock: NTP or PTP from the host, or the OLT's time of day
    * - `netifd/ <netifd/README.rst>`__

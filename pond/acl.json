@@ -55,6 +55,7 @@
                 "tls_key_new",
                 "tls_own_store",
                 "tls_own_remove",
+                "ddns_set",
                 "token_new",
                 "token_off",
                 "monitor_new",

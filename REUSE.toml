@@ -56,6 +56,21 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2004-2013 Sergey Lyubka", "2013-2025 Cesanta Software Limited", "2016-2017 Thomas Pornin <pornin@bolet.org>", "2017-2021 Emil Lenngren", "2021 Shortcut Labs AB"]
 SPDX-License-Identifier = "GPL-2.0-only AND MIT AND CC0-1.0"
 
+# BearSSL, the TLS and the cryptography of ddnsd, as its release 0.6 has it:
+# the files the program needs, under MIT.
+[[annotations]]
+path = "ddnsd/third_party/bearssl/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2016-2018 Thomas Pornin <pornin@bolet.org>"
+SPDX-License-Identifier = "MIT"
+
+# The access list of ubusd for ddnsd, which JSON gives no room for a header.
+[[annotations]]
+path = "ddnsd/acl/ddns.json"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 misal1337"
+SPDX-License-Identifier = "GPL-2.0-only"
+
 # The records of the device tests (docs/testing/README.rst): the logs and
 # the data that tests/device writes beside each page, which has its header.
 [[annotations]]

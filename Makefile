@@ -87,7 +87,7 @@ IMAGE_ENFORCE ?= k0 r0
 # headers are built again when the archive of linux/ is another one than last
 # time, and the programs of this tree, which it copies from the working tree,
 # are copied and built again at every build.
-LOCAL_PACKAGES = omcid onu-utils pppoed dhcp6d timed pond netifd
+LOCAL_PACKAGES = omcid onu-utils pppoed dhcp6d timed ddnsd pond netifd
 
 # The time of the images: that of the commit they are built from, which their
 # version names (post-build.sh), so that the kernel image, the root filesystem

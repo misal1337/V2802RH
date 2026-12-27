@@ -147,8 +147,13 @@
  */
 #define FW_OUTS_MAX 7
 #define FW_IFNAMSIZ 16
-/* The panel's 96 forwards, each of TCP and of UDP; a DMZ for each connection. */
-#define FW_FWDS_MAX (2 * 96)
+/*
+ * The panel's 96 forwards, each of TCP and of UDP, and those to the panel
+ * itself by its name from the local networks (applyfw.c); a DMZ for each
+ * connection.
+ */
+#define FW_PANEL_MAX 16
+#define FW_FWDS_MAX (2 * 96 + FW_PANEL_MAX)
 #define FW_DMZS_MAX 7
 /*
  * The most ports of ranges moved to other ports, of every forward and each

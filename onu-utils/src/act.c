@@ -146,6 +146,11 @@ const struct act_method act_methods[] = {
 	  .input = true, .needs_password = true },
 	{ .name = "tls_own_remove", .program = "/usr/sbin/onu-config",
 	  .fixed = { "tls", "self-signed" }, .needs_password = true },
+	{ .name = "ddns_set", .program = "/usr/sbin/onu-config", .fixed = { "ddns", "set" },
+	  .input = true },
+	/* ddnsd's: the certificate it got, which takes the place of the own one. */
+	{ .name = "ddns_cert", .program = "/usr/sbin/onu-config", .fixed = { "tls", "own" },
+	  .input = true },
 	{ .name = "token_new", .program = "/usr/sbin/onu-config", .fixed = { "token", "new" },
 	  .needs_password = true },
 	{ .name = "token_off", .program = "/usr/sbin/onu-config", .fixed = { "token", "off" },

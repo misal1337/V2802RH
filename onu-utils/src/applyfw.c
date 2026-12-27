@@ -34,6 +34,9 @@
 #include "applyhost.h"
 #include "applyutil.h"
 
+/* The most lines panel_fw() adds: onu-fw's FW_PANEL_MAX (fwmsg.h). */
+#define PANEL_FWDS 16
+
 static void conns_in(struct buf *out);
 
 /* Whether network $1 has a session's IPv6, in the way $2 or in any without it. */
@@ -246,6 +249,89 @@ static void conns_in(struct buf *out)
 	}
 	words_free(&names);
 	buf_chomp(out);
+}
+
+/*
+ * The connections that are up, for ddnsd, which reaches its providers by them
+ * and tells their addresses: /run/onu-conns, "CONN IFACE ADDR DNS,... LAN,..."
+ * lines, "-" for no name servers, the networks those the connection carries.
+ */
+static void conns_file(void)
+{
+	char path[PATH_MAX], tmp[PATH_MAX], v[VAL];
+	struct words up = { 0 };
+	struct buf in = { 0 }, b = { 0 };
+	int l[MAX_LANS], c = lans(l);
+
+	conns_in(&in);
+	words_lines(&up, buf_str(&in));
+	for (size_t i = 0; i < up.n; i++) {
+		struct words w = { 0 }, dns = { 0 };
+		bool any = false;
+
+		words_split(&w, up.v[i]);
+		if (w.n == 3) {
+			if (starts(w.v[0], "pppoe:"))
+				session_dns((int)num_of(w.v[0] + 6), '.', &dns);
+			else
+				ipoe_dns((int)num_of(w.v[0] + 5), &dns);
+			buf_printf(&b, "%s ", up.v[i]);
+			for (size_t k = 0; k < dns.n; k++)
+				buf_printf(&b, "%s%s", k ? "," : "", dns.v[k]);
+			buf_puts(&b, dns.n ? " " : "- ");
+			for (int k = 0; k < c; k++) {
+				if (strcmp(lan_conn(l[k]), w.v[0]))
+					continue;
+				buf_printf(&b, "%s%s", any ? "," : "", lan_if(l[k], v));
+				any = true;
+			}
+			buf_puts(&b, any ? "\n" : "-\n");
+		}
+		words_free(&w);
+		words_free(&dns);
+	}
+	PATHF(path, "%s/run/onu-conns", g_root);
+	PATHF(tmp, "%s/run/onu-conns.new", g_root);
+	if (fw_file(&b, path, tmp) && chmod(path, 0644))
+		log_msg("%s is not everyone's to read", path);
+	words_free(&up);
+	buf_free(&in);
+	buf_free(&b);
+}
+
+/*
+ * The panel by a name of ddnsd's, from the local networks alone: the name is
+ * of a connection's address, where the stick's programs do not answer, so a
+ * network's new connection to HTTP or HTTPS there goes to the stick's own
+ * address in that network, as lines "fwd" into OUT. From the internet nothing
+ * changes: the interface is the network's. Without a name there are none.
+ */
+static void panel_fw(struct buf *out)
+{
+	char path[PATH_MAX], v[VAL], host[VAL];
+	struct words up = { 0 };
+	struct buf in = { 0 };
+	int l[MAX_LANS], c = lans(l), n = 0;
+
+	if (!nonempty(PATHF(path, "%s/run/onu-ddns-public", g_root)))
+		return;
+	conns_in(&in);
+	words_lines(&up, buf_str(&in));
+	for (size_t i = 0; i < up.n; i++) {
+		struct words w = { 0 };
+
+		words_split(&w, up.v[i]);
+		for (int k = 0; w.n == 3 && k < c && n < PANEL_FWDS; k++, n += 2) {
+			const char *ifn = lan_if(l[k], v);
+			const char *own = addr_only(lan_setting(l[k], "ADDRESS"), host);
+
+			buf_printf(out, "fwd %s %s tcp 443 %s 443\n", ifn, w.v[2], own);
+			buf_printf(out, "fwd %s %s tcp 80 %s 80\n", ifn, w.v[2], own);
+		}
+		words_free(&w);
+	}
+	words_free(&up);
+	buf_free(&in);
 }
 
 /* Whether $1 is a line PREFIXn=VALUE with a number and a value. */
@@ -475,6 +561,7 @@ void lans_fw(void)
 	struct buf b = { 0 }, fwd = { 0 };
 	char conf[PATH_MAX], tmp[PATH_MAX], path[PATH_MAX], v[VAL], net[VAL];
 
+	conns_file();
 	if (!c) {
 		fw_clear();
 		return;
@@ -502,6 +589,7 @@ void lans_fw(void)
 			buf_printf(&b, "out %s\n", cat_val(path, v));
 	if (fwd.len)
 		buf_printf(&b, "%s\n", fwd.p);
+	panel_fw(&b);
 	rules_fw(&b);
 	/* What onu-fw holds already is not put in place again. */
 	PATHF(conf, "%s/run/onu-fw.conf", g_root);

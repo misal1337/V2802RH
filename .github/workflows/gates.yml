@@ -133,7 +133,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        program: [onu-utils, pppoed, dhcp6d, timed, pond]
+        program: [onu-utils, pppoed, dhcp6d, timed, ddnsd, pond]
     name: programs (${{ matrix.program }})
     runs-on: ubuntu-24.04
     container: debian:trixie@sha256:f324c7ff54321e8d9c588493a20244965938ce0aa50bbd1022d38010e9ffc4b1
@@ -168,6 +168,23 @@ jobs:
               exit 1
             fi
           done
+      - name: A certificate from Let's Encrypt's test authority
+        # Pebble, by its digest: ddnsd gets a certificate from it as it does
+        # from the real one, the proof by DNS and the refusals included.
+        if: matrix.program == 'ddnsd'
+        run: |
+          apt-get install -y --no-install-recommends curl xxd
+          mkdir -p /tmp/pebble && cd /tmp/pebble
+          base=https://github.com/letsencrypt/pebble/releases/download/v2.10.3
+          curl -fsSLO "$base/pebble-linux-amd64.tar.gz" -O "$base/pebble-challtestsrv-linux-amd64.tar.gz"
+          sha256sum -c <<EOF
+          7e33cf3e426b67e9e647c44e8cc91683caa8ab331f7a99e5e27fcee291c4c7e2  pebble-linux-amd64.tar.gz
+          00b2c5ef525cd8ad56cda898a7cac6169a10b0fd3f2a7456fe0cec92e7b36cb6  pebble-challtestsrv-linux-amd64.tar.gz
+          EOF
+          for f in *.tar.gz; do tar xzf "$f"; done
+          find . -type f -name 'pebble*' ! -name '*.gz' -exec sh -c 'mkdir -p bin; cp "$1" bin/; chmod +x "bin/${1##*/}"' _ {} \;
+          ls -l bin
+          make -C "$GITHUB_WORKSPACE/ddnsd" pebble PEBBLE=/tmp/pebble/bin
 
   isa-gate:
     runs-on: ubuntu-24.04
