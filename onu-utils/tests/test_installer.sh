@@ -13,6 +13,17 @@ T=$(mktemp -d)
 pid=
 trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null; rm -rf "$T"' EXIT
 
+# The installation file of the first step is handed out once and stays the same
+# for every later version. While it is built from the same sources as that one,
+# what the installer takes here that one takes: a change of them is a new
+# installation file for everybody, and this sum changes only with it.
+HANDED_OUT=e9ab19519a98623ccc653805ab8fd7413ce6ae9c65096318c80d973f66deb90c
+now=$(cd "$HERE/src" && cat onu-installer.c single.c single.h sha256.c | sha256sum | cut -d' ' -f1)
+if [ "$now" != "$HANDED_OUT" ]; then
+	echo "  FAIL: the installer is not the one that was handed out"
+	exit 1
+fi
+
 exec python3 - "$HERE/../br2-external/board/vsol_v2802rh" "$T" "$INSTALLER" "${GOOD:-}" <<'P'
 import os, shlex, socket, struct, subprocess, sys, time
 sys.path.insert(0, sys.argv[1])
