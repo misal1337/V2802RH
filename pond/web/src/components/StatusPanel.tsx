@@ -144,9 +144,13 @@ export function StatusPanel({
   const mgmt = useMgmt().data;
   const f = fibre(live);
   const s = session(live);
-  /* The ONU asks over a connection of its own; the fibre's provider is the other port's too. */
-  const asks = nets ? nets.find((p) => p.address) : null;
-  const isp = useIsp(nets ? (asks?.address ?? null) : s.up ? (s.address ?? "") : null);
+  /*
+   * The ONU asks over a connection of its own, and the answer is that one's alone:
+   * whose line a bridged port is on, only the router behind it knows.
+   */
+  const asks = nets?.find((p) => p.address);
+  const found = useIsp(nets ? (asks?.address ?? null) : s.up ? (s.address ?? "") : null);
+  const isp = nets && net?.id !== asks?.id ? null : found;
   const own = net ? net.mode !== "bridge" : s.configured;
   const address = net ? net.address : s.address;
   const prefix = net ? net.prefix : s.prefix;
@@ -197,7 +201,7 @@ export function StatusPanel({
       </div>
       <div className="grid content-start gap-2">
         {nets && <InternetSwitch list={nets} chosen={net} onChoose={onChoose} />}
-        {(own || isp) && (
+        {own && (
           <div
             className="flex h-5 items-center gap-2 leading-5"
             title={isp ? `AS${isp.asn}` : undefined}
