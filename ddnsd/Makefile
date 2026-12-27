@@ -18,6 +18,9 @@ CFLAGS  ?= -O2 -g
 BUILD   ?= build
 
 BEAR    := third_party/bearssl
+# The portable code on every host, as on the board: a host's test tests that.
+PORTABLE := -DBR_64=0 -DBR_LOMUL=0 -DBR_SSE2=0 -DBR_AES_X86NI=0 -DBR_RDRAND=0 -DBR_INT128=0 \
+            -DBR_UMUL128=0 -DBR_POWER8=0
 override CPPFLAGS += -Isrc -I$(BEAR)/inc -D_GNU_SOURCE
 override WARN := -std=gnu11 -Wall -Wextra -Wmissing-prototypes -Wstrict-prototypes \
                  -Wshadow -Wpointer-arith -Wwrite-strings
@@ -33,7 +36,7 @@ all: $(BUILD)/ddnsd
 
 $(BUILD)/$(BEAR)/%.o: $(BEAR)/%.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) -I$(BEAR)/src $(CFLAGS) $(SECTIONS) -w -c -o $@ $<
+	$(CC) $(CPPFLAGS) $(PORTABLE) -I$(BEAR)/src $(CFLAGS) $(SECTIONS) -w -c -o $@ $<
 
 $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)

@@ -269,12 +269,14 @@ static int zoned_record(const struct way *w, const struct entry *e, const char *
 		if (api(w, e, hetzner ? "POST" : "PUT", url, body, why, cap))
 			return -1;
 		if (hetzner && g_a.status == 404) {
+			int n;
+
 			/* The zone may be there without the record: make it. */
 			snprintf(url, sizeof(url), HETZNER "/zones/%s/rrsets", z);
-			snprintf(body, sizeof(body),
-				 "{\"name\":\"%s\",\"type\":\"%s\",\"ttl\":60,\"records\":[{\"value\":\"%s\"}]}",
-				 name, type, value);
-			if (strlen(body) + 1 == sizeof(body))
+			n = snprintf(body, sizeof(body),
+				     "{\"name\":\"%s\",\"type\":\"%s\",\"ttl\":60,\"records\":[{\"value\":\"%s\"}]}",
+				     name, type, value);
+			if (n < 0 || (size_t)n >= sizeof(body))
 				break;
 			if (api(w, e, "POST", url, body, why, cap))
 				return -1;

@@ -131,8 +131,8 @@ Shared by two components
      - What sets the clock and how near it is: the source in use, the state,
        the offset, and what each source last gave, ``KEY=value`` lines
        (``timed/README.rst``).
-   * - ``/run/ddnsd/state``, ``/run/ddnsd/own``
-     - ``ddnsd``, the second at its start by ``onu-config ddns``
+   * - ``/run/ddnsd``, with ``/run/ddnsd/state`` and ``/run/ddnsd/own``
+     - ``ddnsd``, the directory and the second at its start by ``onu-config ddns``
      - ``pond`` the first, ``ddnsd`` the second
      - What became of each name, a line for IPv4, IPv6 and the certificate; and
        the chain of the certificate in force, without its key.
@@ -293,7 +293,7 @@ Private to one program or to onu-utils
      - The names at Dynamic DNS providers ``onu-config load`` read from the
        store: with their passwords, for ``ddnsd``'s account alone, and without
        them, which ``pond`` shows and ``onu-apply`` reads.
-   * - ``/run/onu-conns``
+   * - ``/run/onu-conns``, ``/run/onu-conns.new``
      - The connections that are up, a line each: its name, interface, address,
        name servers and local networks. ``onu-apply`` writes it and ``ddnsd``
        reads it.

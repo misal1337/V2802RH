@@ -17,7 +17,7 @@ import { useLive } from "../../api/live";
 import type { Family, OltLogin } from "../../api/types";
 import { Field } from "../../components/Field";
 import { PanelCard, SidePanel, withPanel } from "../../components/SidePanel";
-import { Badge, Card, Dot } from "../../components/ui";
+import { Badge, BridgeDot, Card, Dot } from "../../components/ui";
 import { useI18n } from "../../i18n";
 import { ip4, net4, withPrefix } from "../../lib/ipv4";
 import { kept } from "../../lib/keep";
@@ -478,7 +478,7 @@ export function WanList({ login }: { login: OltLogin | null }) {
               key={w.place}
               className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-box border px-4 py-3 ${open === w.place ? "border-primary" : "border-base-300"}`}
             >
-              <Badge tone={w.up ? "good" : "neutral"}>{t(LABEL[w.kind])}</Badge>
+              <Badge tone={w.kind === "bridge" ? "info" : w.up ? "good" : "neutral"}>{t(LABEL[w.kind])}</Badge>
               <div className="grid min-w-0 gap-1">
                 {w.ports.map((id) => {
                   const at = lanPort(live, id);
@@ -486,7 +486,11 @@ export function WanList({ login }: { login: OltLogin | null }) {
                     <span key={id} className="flex items-center gap-2 text-sm">
                       <Swatch id={id} />
                       {t(PORT[id])}
-                      <Dot tone={at.link ? "good" : "neutral"} />
+                      {w.kind === "bridge" ? (
+                        <BridgeDot up={at.link} />
+                      ) : (
+                        <Dot tone={at.link ? "good" : "neutral"} />
+                      )}
                       <span className="text-xs text-base-content/70">
                         {at.link
                           ? (linkSpeed(at.speedMbit, lang) ?? t("ports.linked"))

@@ -25,8 +25,10 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { Rates } from "../api/live";
 import type { Live } from "../api/types";
 import { useI18n } from "../i18n";
+import { BOARD } from "../lib/board";
 import { modelName } from "../lib/boards";
 import { bitrate, dbmText, decimal, integer, percent } from "../lib/format";
+import { lanPort } from "../lib/lanPorts";
 import {
   fibre as fibreView,
   type GemView,
@@ -464,6 +466,9 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
   const s = sessionView(live);
   const isSfp = /dfp-34x|sfp/i.test(modelName(live?.model) ?? "");
   const link = hostLink(live);
+  /* A bridged port is blue, as a bridge is all over the panel. */
+  const bridged = BOARD.lanPorts === 2 && lanPort(live, 1).mode === "bridge";
+  const linkTone: Tone = bridged ? "info" : link.up ? "good" : "bad";
   const go = (to: string) => () => navigate({ to });
 
   const channels = gemViews(live);
@@ -602,7 +607,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
                   cx={614}
                   cy={22}
                   r={3.5}
-                  fill={link.up ? "var(--color-success)" : "var(--color-base-content)"}
+                  fill={bridged || link.up ? TONE_COLOR[linkTone] : "var(--color-base-content)"}
                   opacity={link.up ? 1 : 0.25}
                 />
                 {link.up && (
@@ -611,7 +616,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
                     cy={22}
                     r={5.5}
                     fill="none"
-                    stroke="var(--color-success)"
+                    stroke={TONE_COLOR[linkTone]}
                     strokeWidth={1}
                     opacity={0.6}
                   >
@@ -792,7 +797,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
           icon={Network}
           title={t("diagram.sfp")}
           lines={[lanSpeedText, link.up ? t("sfp.up") : t("overview.noLink")]}
-          tone={link.up ? "good" : "bad"}
+          tone={linkTone}
           onOpen={go("/switch/sfp")}
           tip={t("diagram.sfpTip")}
           portAccent="lan"
@@ -808,7 +813,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
                 ? t("diagram.hostLinked")
                 : t("overview.noLink"),
           ]}
-          tone={link.up ? "good" : "bad"}
+          tone={linkTone}
           onOpen={go("/switch/sfp")}
           tip={t("diagram.hostTip")}
         />

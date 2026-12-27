@@ -21,7 +21,7 @@ import type { LanPort } from "../lib/lanPorts";
 import { fibre, hostLink, LIGHT_TONE, memory, session, thermal } from "../lib/state";
 import { used } from "../pages/internet/conns";
 import { DeviceLights } from "./DeviceLights";
-import { Dot } from "./ui";
+import { BridgeDot, Dot } from "./ui";
 
 function Line({
   name,
@@ -114,10 +114,11 @@ function InternetSwitch({
           onClick={() => onChoose(p.id)}
           className={`flex h-3.5 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-2 text-[13px] transition-colors ${p.id === chosen?.id ? "text-info" : ""}`}
         >
-          <span
-            className={`size-1.5 shrink-0 rounded-full ${p.up ? "bg-success" : "bg-error"}`}
-            aria-hidden
-          />
+          {p.mode === "bridge" ? (
+            <BridgeDot up={p.up} />
+          ) : (
+            <Dot tone={p.up ? "good" : "bad"} />
+          )}
           {t("ports.internet", { n: p.id })}
         </button>
       ))}
@@ -187,12 +188,16 @@ export function StatusPanel({
           <span className="flex min-w-0 items-center justify-center gap-1.5 px-2">
             {net ? (
               <>
-                <Dot tone={net.up ? (own ? "good" : "info") : "bad"} />
+                {own ? <Dot tone={net.up ? "good" : "bad"} /> : <BridgeDot up={net.up} />}
                 {t(PORT_KIND[net.mode])}
               </>
             ) : (
               <>
-                <Dot tone={s.configured ? (s.up ? "good" : "bad") : link.up ? "info" : "bad"} />
+                {s.configured ? (
+                  <Dot tone={s.up ? "good" : "bad"} />
+                ) : (
+                  <BridgeDot up={link.up} />
+                )}
                 {s.configured ? kinds.join(", ") : t("overview.bridge")}
               </>
             )}

@@ -73,9 +73,17 @@ export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   );
 }
 
-export function Dot({ tone }: { tone: Tone }) {
-  return <span className={`inline-block size-2 shrink-0 rounded-full bg-current ${TEXT[tone]}`} />;
+/** A state's light; @dim, a faint one, is of what is down but keeps its colour. */
+export function Dot({ tone, dim = false }: { tone: Tone; dim?: boolean }) {
+  return (
+    <span
+      className={`inline-block size-2 shrink-0 rounded-full bg-current ${TEXT[tone]} ${dim ? "opacity-40" : ""}`}
+    />
+  );
 }
+
+/** A bridge's light: blue, always, and faint while it is down. */
+export const BridgeDot = ({ up }: { up: boolean }) => <Dot tone="info" dim={!up} />;
 
 export function Card({
   title,
