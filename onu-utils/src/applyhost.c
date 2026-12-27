@@ -78,8 +78,7 @@ bool mgmt_twin(void)
 /* The kernel's part of it: an answer takes the mark of what it answers. */
 static void twin_marks(bool on)
 {
-	static const char *const keys[] = { "tcp_fwmark_accept", "fwmark_reflect",
-					    "conf/all/src_valid_mark" };
+	static const char *const keys[] = { "tcp_fwmark_accept", "fwmark_reflect" };
 	char path[PATH_MAX];
 
 	for (size_t i = 0; i < ARRAY_SIZE(keys); i++) {

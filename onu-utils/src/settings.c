@@ -112,8 +112,8 @@ static const struct {
 
 /*
  * The settings of each local network and their defaults: CONN, the
- * connection it goes out by, "none" for a network that goes nowhere, empty
- * for no network; DHCP on, a day's lease.
+ * connection it goes out by, "none" for a network that goes nowhere, "bridge"
+ * for a LAN port left in the OLT's bridge, empty for no network; DHCP on, a day's lease.
  */
 static const struct {
 	const char *suffix;
@@ -422,7 +422,8 @@ static bool valid(enum kind kind, const char *v)
 	case K_PORT:
 		return !*v || !strcmp(v, "eth1");
 	case K_CONN:
-		return !*v || !strcmp(v, "none") || conn(v, NULL, NULL);
+		return !*v || !strcmp(v, "none") || !strcmp(v, "bridge") ||
+		       conn(v, NULL, NULL);
 	case K_NAME:
 		return name(v);
 	case K_CIDR:
@@ -1210,6 +1211,12 @@ static bool lan_on(const struct settings *s, int n)
 	return *s->lval[n][SET_L_CONN];
 }
 
+/* Whether there is a network of the stick's own as LANn, and no bridged port. */
+static bool lan_routed(const struct settings *s, int n)
+{
+	return lan_on(s, n) && strcmp(s->lval[n][SET_L_CONN], "bridge");
+}
+
 /*
  * A local network goes out by a session that keeps its address on the
  * stick, in a VLAN of its own on the host link, which no session hands an
@@ -1228,7 +1235,7 @@ static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
 		bool by_ipoe = false, alone;
 		int sn = 0;
 
-		if (!lan_on(s, a))
+		if (!lan_routed(s, a))
 			continue;
 		if (!cidr(la[SET_L_ADDRESS], &ip, &len)) {
 			snprintf(err, errcap,
@@ -1352,7 +1359,7 @@ static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
 			uint32_t ipb, mb;
 			unsigned long lenb;
 
-			if (!lan_on(s, b) ||
+			if (!lan_routed(s, b) ||
 			    !cidr(s->lval[b][SET_L_ADDRESS], &ipb, &lenb))
 				continue;
 			if (!strcmp(vlan, s->lval[b][SET_L_VLAN]) &&

@@ -167,7 +167,7 @@ check "the blue port alone is in the bridge" \
 check "the yellow port has none of the bridge's filters" \
 	test -z "$(in_ns onu tc filter show dev eth1 ingress 2>/dev/null)"
 ip -n onu link add link omcibr0 name wan100 type vlan id 100
-ip -n onu link set wan100 address 02:00:00:00:01:00
+ip -n onu link set wan100 address 00:00:5e:00:53:64
 ip -n onu link set wan100 up
 dial blue wan0 v4
 dial onu wan100 v4
@@ -185,11 +185,11 @@ echo "== the page at one address from both ports"
 ip -n onu link add link eth0 name mgmt type vlan id 4094
 ip -n onu link set mgmt up
 in_ns onu sysctl -qw net.ipv4.tcp_fwmark_accept=1 net.ipv4.fwmark_reflect=1 \
-	net.ipv4.conf.all.src_valid_mark=1 net.ipv4.conf.all.rp_filter=1 \
-	net.ipv4.conf.mgmt.rp_filter=1 net.ipv4.conf.eth1.rp_filter=1
-ip -n onu address add 192.168.0.1/24 dev eth1
-ip -n onu address add 192.168.0.1/24 dev mgmt
-ip -n onu route add 192.168.0.0/24 dev mgmt table 130
+	net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.mgmt.rp_filter=0 \
+	net.ipv4.conf.eth1.rp_filter=1
+ip -n onu address add 198.51.100.1/24 dev eth1
+ip -n onu address add 198.51.100.1/24 dev mgmt
+ip -n onu route add 198.51.100.0/24 dev mgmt table 130
 ip -n onu rule add fwmark 0x4d priority 90 lookup 130
 in_ns onu nft -f - <<'NFT'
 table inet marks {
@@ -201,21 +201,21 @@ table inet marks {
 NFT
 # What onu-pvid puts for the page on a bridged port.
 in_ns onu tc qdisc add dev eth0 clsact 2>/dev/null
-in_ns onu tc filter add dev eth0 ingress pref 4 protocol ip flower dst_ip 192.168.0.1 \
+in_ns onu tc filter add dev eth0 ingress pref 4 protocol ip flower dst_ip 198.51.100.1 \
 	action vlan push id 4094
-in_ns onu tc filter add dev eth0 ingress pref 5 protocol arp flower arp_tip 192.168.0.1 \
+in_ns onu tc filter add dev eth0 ingress pref 5 protocol arp flower arp_tip 198.51.100.1 \
 	action vlan push id 4094
 in_ns onu tc filter add dev eth0 egress pref 3 protocol 802.1Q flower vlan_id 4094 \
 	action vlan pop
 echo page >"$T/index.html"
-in_ns onu python3 -m http.server -d "$T" -b 192.168.0.1 80 >/dev/null 2>&1 &
+in_ns onu python3 -m http.server -d "$T" -b 198.51.100.1 80 >/dev/null 2>&1 &
 sleep 2
 # The same address behind both ports is the hardest there is.
-for ns in blue yellow; do ip -n $ns address add 192.168.0.50/24 dev wan0; done
+for ns in blue yellow; do ip -n $ns address add 198.51.100.50/24 dev wan0; done
 for ns in blue yellow blue yellow; do
 	check "the page answers on the $ns port" \
-		in_ns "$ns" curl -sf -m 5 -o /dev/null http://192.168.0.1/index.html
-	check "and a ping there" in_ns "$ns" ping -c 2 -W 2 192.168.0.1
+		in_ns "$ns" curl -sf -m 5 -o /dev/null http://198.51.100.1/index.html
+	check "and a ping there" in_ns "$ns" ping -c 2 -W 2 198.51.100.1
 done
 pkill -f "http.server -d $T"
 
@@ -226,7 +226,7 @@ in_ns onu "$TWO" 100:7 untagged=100
 check "the yellow port alone is in the bridge" \
 	test "$(ip -n onu -o link show master omcibr0 | grep -o ' eth[01]@' | tr -d ' @\n')" = eth1
 ip -n onu link add link omcibr0 name wan100 type vlan id 100
-ip -n onu link set wan100 address 02:00:00:00:01:00
+ip -n onu link set wan100 address 00:00:5e:00:53:64
 ip -n onu link set wan100 up
 dial yellow wan0 v4
 dial onu wan100 v4

@@ -1630,6 +1630,7 @@ static uint16_t g_routed_vid[ROUTED_MAX];
 static size_t g_routed_n;
 
 static void routed_load(void);
+static void routed_vlans(void);
 
 static uint16_t g_held[HELD_MAX];
 static size_t g_held_n;
@@ -2586,23 +2587,6 @@ static void bridge_vlans_complete(void)
 	uni_discard_sync(drop, n_drop);
 }
 
-/* The CPU in the VLANs of the stick's own connections, which run on the bridge. */
-static void routed_vlans(int br)
-{
-	if (g_bridge_filtering != 1)
-		return;
-	for (size_t i = 0; i < g_routed_n; i++) {
-		const int err =
-			bridge_vlan_req(br, true, g_routed_vid[i], 0, true);
-
-		if (err)
-			OMCI_WARN(
-				"bridge: the CPU is not in VLAN %u, which a connection of the stick's runs in: %s (%s)",
-				g_routed_vid[i], strerror(-err),
-				omci_hw_last_extack());
-	}
-}
-
 /*
  * Put the ports into the bridge with their VIDs. VLAN filtering is on as
  * soon as one port has a VID list; with none, every frame is forwarded. A
@@ -2723,7 +2707,7 @@ kernel_bridge_apply(const struct omci_hw_bridge_port *ports, size_t n,
 	memcpy(g_br_ports, ports, n * sizeof(*ports));
 	g_br_n = n;
 	bridge_vlans_complete();
-	routed_vlans(br);
+	routed_vlans();
 
 	return (rejected != NULL && rejected->n) ? OMCI_DECLINED : OMCI_OK;
 }
@@ -3450,9 +3434,11 @@ struct tc_vlan_filter {
 	uint16_t ethertype;
 	size_t n_act;
 	struct tc_vlan_act act[TC_VLAN_ACTS];
+	/* In software alone, for what the CPU has. */
+	bool sw;
 };
 
-/* Add an ingress filter, in the switch only (skip_sw). */
+/* Add an ingress filter, in the switch only (skip_sw), or in software only. */
 static int tc_filter_add_one(int ifindex, unsigned int prio,
 			     const struct tc_vlan_filter *f)
 {
@@ -3466,7 +3452,7 @@ static int tc_filter_add_one(int ifindex, unsigned int prio,
 		.tcm_info =
 			tc_info(prio, f->untagged ? ETH_P_ALL : match_proto),
 	};
-	uint32_t flags = OMCID_TC_FLAGS;
+	uint32_t flags = f->sw ? TCA_CLS_FLAGS_SKIP_HW : OMCID_TC_FLAGS;
 	size_t off, opts, acts;
 
 	memset(req, 0, sizeof(req));
@@ -3569,6 +3555,50 @@ static int tc_filter_add(int ifindex, unsigned int prio,
 	if (second && !err)
 		err = tc_filter_add_one(second, prio, f);
 	return err;
+}
+
+/*
+ * The CPU in the VLANs of the stick's own connections, which run on the
+ * bridge. The VLAN of the subscriber's untagged frames reaches the CPU without
+ * its tag (cpu_vlan_sync()), and the connection's interface has only frames
+ * with one: such a frame gets it back as it comes in on the bridge.
+ */
+#define ROUTED_PRIO 1u
+
+static void routed_vlans(void)
+{
+	const int br = (int)if_nametoindex(BRIDGE_IFNAME);
+	const struct tc_vlan_filter f = {
+		.untagged = true,
+		.n_act = 1,
+		.act = { { .v_action = TCA_VLAN_ACT_PUSH,
+			   .vid = g_br_cpu_vid } },
+		.sw = true,
+	};
+	int err;
+
+	if (!br || g_bridge_filtering != 1 || !g_routed_n)
+		return;
+	for (size_t i = 0; i < g_routed_n; i++) {
+		if (g_routed_vid[i] == g_br_cpu_vid)
+			continue;
+		err = bridge_vlan_req(br, true, g_routed_vid[i], 0, true);
+		if (err)
+			OMCI_WARN(
+				"bridge: the CPU is not in VLAN %u, which a connection of the stick's runs in: %s (%s)",
+				g_routed_vid[i], strerror(-err),
+				omci_hw_last_extack());
+	}
+	(void)tc_filter_del(br, ROUTED_PRIO);
+	if (!vid_in(g_routed_vid, g_routed_n, g_br_cpu_vid))
+		return;
+	err = tc_clsact_ensure(br);
+	if (!err)
+		err = tc_filter_add(br, ROUTED_PRIO, &f);
+	if (err)
+		OMCI_WARN(
+			"bridge: the connections in VLAN %u have no frames of the bridge's: %s (%s)",
+			g_br_cpu_vid, strerror(-err), omci_hw_last_extack());
 }
 
 /*
@@ -3967,6 +3997,7 @@ kernel_vlan_apply(const struct omci_hw_vlan_xlate *rules, size_t n,
 	g_br_untag_up_only = untag_up_only;
 	g_br_discard = discard;
 	bridge_vlans_complete();
+	routed_vlans();
 
 	return (rejected != NULL && rejected->n) ? OMCI_DECLINED : OMCI_OK;
 }

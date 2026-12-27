@@ -386,6 +386,8 @@ static void test_lans(void)
 	/* A LAN port that goes nowhere needs no connection. */
 	CHECK(judge(&s, "LAN1_CONN=none\nLAN1_ADDRESS=192.168.0.1/24\nLAN1_PORT=eth1\n") == 0 &&
 	      has("LAN1_CONN=none"));
+	/* A port left in the OLT's bridge has no address. */
+	CHECK(judge(&s, "LAN2_CONN=bridge\nLAN2_PORT=eth1\n") == 0 && has("LAN2_CONN=bridge"));
 	/* On a port each, two networks are apart untagged, or in one VLAN. */
 	CHECK(judge(&s, KEEPS "LAN1_CONN=pppoe:1\nLAN1_ADDRESS=10.0.0.1/24\nLAN1_PORT=eth1\n"
 			"LAN2_CONN=pppoe:1\nLAN2_ADDRESS=10.0.1.1/24\n") == 0 &&

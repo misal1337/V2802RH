@@ -245,6 +245,58 @@ static void load_file(bool *legacy_lan)
 }
 
 /*
+ * The second port of a board that has one, which no setting names: a LAN port
+ * with a network of its own, as the port of a home router is, at the
+ * management address, or ten networks on where the first port's has that. It
+ * goes out by the first port's connection, or nowhere without one.
+ */
+static void second_lan(void)
+{
+	char path[PATH_MAX], addr[VAL] = "", conn[VAL] = "none", host[VAL], v[VAL];
+	struct words lines = { 0 };
+	struct buf b = { 0 };
+	int n = 0;
+
+	if (!exists(PATHF(path, "%s/eth1", NET)))
+		return;
+	for (int l = 1; l <= MAX_LANS; l++)
+		if (*lan_setting(l, "CONN") && !strcmp(lan_port(l), "eth1"))
+			return;
+	cat(PATHF(path, "%s/run/onu-mgmt", g_root), &b);
+	words_lines(&lines, buf_str(&b));
+	for (size_t i = 0; i < lines.n; i++)
+		if (starts(lines.v[i], "ADDRESS="))
+			copy_val(addr, lines.v[i] + 8);
+	words_free(&lines);
+	buf_free(&b);
+	if (!strchr(addr, '/'))
+		return;
+	for (int l = MAX_LANS; l >= 1; l--) {
+		const char *other = lan_setting(l, "ADDRESS");
+		long len = addr_len(addr);
+		uint32_t mask;
+
+		if (!*lan_setting(l, "CONN")) {
+			if (l > 1 || !n)
+				n = l;
+			continue;
+		}
+		if (*lan_setting(l, "VLAN") || !strchr(other, '/'))
+			continue;
+		copy_val(conn, lan_setting(l, "CONN"));
+		mask = len_mask(len < addr_len(other) ? len : addr_len(other));
+		if ((ip_num(addr_only(addr, host)) & mask) == (ip_num(addr_only(other, v)) & mask))
+			valf(addr, "%s/%ld", num_ip(ip_num(host) + (10u << 8), v), len);
+	}
+	if (!n)
+		return;
+	kv_setf(conn, "LAN%d_CONN", n);
+	kv_setf(addr, "LAN%d_ADDRESS", n);
+	kv_setf("eth1", "LAN%d_PORT", n);
+	kv_setf("", "LAN%d_VLAN", n);
+}
+
+/*
  * The settings: the defaults, which are the table of settings.c and nowhere
  * else (onu-config defaults), then those of CONF. WAN_GEM, WAN_VLAN, WAN_MAC
  * and LAN_VLAN are keys of before, which the first session and the sessions'
@@ -306,6 +358,7 @@ void load(void)
 			if (!*setting(n, "HOST_VLAN"))
 				kv_setf(wan, "SESSION%d_HOST_VLAN", n);
 	}
+	second_lan();
 }
 
 /*
@@ -748,13 +801,13 @@ bool in_passthrough(void)
 	return yes;
 }
 
-/* The local networks set up, by number: those with a connection. */
+/* The local networks set up, by number: those with a connection, and no bridged port. */
 int lans(int *out)
 {
 	int c = 0;
 
 	for (int n = 1; n <= MAX_LANS; n++)
-		if (*lan_setting(n, "CONN"))
+		if (*lan_setting(n, "CONN") && strcmp(lan_setting(n, "CONN"), "bridge"))
 			out[c++] = n;
 	return c;
 }

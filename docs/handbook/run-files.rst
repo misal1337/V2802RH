@@ -103,6 +103,12 @@ Shared by two components
      - ``omcid``
      - The VIDs of the sessions, one per line, which ``omcid`` leaves out of
        its bridge (``omcid/README.rst``).
+   * - ``/run/onu-routed-port``
+     - ``onu-apply``
+     - ``omcid``, ``onu-nl``
+     - Of two LAN ports, the one the stick routes itself while the other is in
+       the OLT's bridge, and below it the VIDs its connections run in on that
+       bridge, one per line.
    * - ``/run/omcid/applied``
      - ``omcid``
      - ``onu-apply``
@@ -156,6 +162,11 @@ Shared by two components
        It holds the VLAN of the session that network goes out by, while that is
        up and it is the one network, for the switch to forward its flows in;
        else 1.
+   * - ``/run/onu-pvid-port``
+     - ``onu-apply``
+     - ``onu-pvid``
+     - The same port, for the rules of the PVID: its untagged frames go to its
+       own network, and the PVID is the other port's.
    * - ``/run/onu-system``
      - ``onu-config``
      - the boot script, ``onu-run``, ``onu-lane``, ``onu-pvid``, ``omcid``,

@@ -465,7 +465,7 @@ check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = router ]'
 
 echo "the first port in the OLT's bridge and a network on the second, in one VLAN"
 mkdir -p "$ONU_ROOT/sys/class/net/eth1" "$ONU_ROOT/proc/sys/net/ipv4/conf/all"
-for k in tcp_fwmark_accept fwmark_reflect conf/all/src_valid_mark; do
+for k in tcp_fwmark_accept fwmark_reflect; do
 	echo 0 >"$ONU_ROOT/proc/sys/net/ipv4/$k"
 done
 printf 'VLAN=4094\nADDRESS=192.168.0.1/24\nIFACE=mgmt\nNAME=mgmt\n' >"$ONU_ROOT/run/onu-mgmt"
@@ -487,6 +487,7 @@ check 'has nets "route: interface=mgmt target=192.168.0.0/24 table=130"'
 check '[ "$(cat "$ONU_ROOT/proc/sys/net/ipv4/tcp_fwmark_accept")" = 1 ]'
 
 echo "a LAN port that goes nowhere, beside the OLT's bridge"
+mv "$ONU_ROOT/run/onu-pppoe1" "$T/account"
 printf '%s\n' LAN1_CONN=none LAN1_ADDRESS=192.168.0.1/24 LAN1_DHCP=on LAN1_LEASE=3600 \
 	LAN1_PORT=eth1 >"$ONU_ROOT/run/onu.conf"
 : >"$LOG"
@@ -496,6 +497,29 @@ check 'has nets "interface net1: device=eth1 proto=static ipaddr=192.168.0.1/24"
 check '! part nets | grep -q "rule: src="'
 # Its devices keep the way out they have: no router and no name server.
 check 'grep -qx "interface eth1" "$U" && ! grep -q "opt router\|opt dns" "$U"'
+
+echo "a second port that no setting names is such a LAN port"
+echo "# bridge" >"$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = "routed eth1" ]'
+check 'part nets | grep -q "^interface net[0-9]: device=eth1 proto=static ipaddr=192.168.0.1/24"'
+# Beside the first port's network it goes out by the same connection, apart.
+cp "$T/account" "$ONU_ROOT/run/onu-pppoe1"
+printf '%s\n' SESSION1_VLAN=100 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
+	LAN1_ADDRESS=192.168.0.1/24 LAN1_DHCP=on LAN1_LEASE=3600 >"$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = router ]'
+check 'has nets "interface net1: device=eth0 proto=static ipaddr=192.168.0.1/24"'
+check 'part nets | grep -q "^interface net[0-9]: device=eth1 proto=static ipaddr=192.168.10.1/24"'
+check 'has nets "rule: src=192.168.10.0/24 lookup=101"'
+
+echo "both ports left in the OLT's bridge"
+rm "$ONU_ROOT/run/onu-pppoe1"
+printf '%s\n' LAN2_CONN=bridge LAN2_PORT=eth1 >"$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = bridge ] && [ ! -e "$ONU_ROOT/run/onu-routed-port" ]'
+check '[ ! -e "$ONU_ROOT/run/network.d/nets" ]'
+mv "$T/account" "$ONU_ROOT/run/onu-pppoe1"
 rm -rf "$ONU_ROOT/sys/class/net/eth1" "$ONU_ROOT/sys/class/net/omcibr0" "$ONU_ROOT/run/onu-mgmt"
 
 echo "a network without DHCP has no server"
