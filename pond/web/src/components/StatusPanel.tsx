@@ -17,6 +17,7 @@ import { deviceName } from "../lib/deviceName";
 import { bitrate, bytes, dbmText, decimal, duration, percent } from "../lib/format";
 import { type Isp, logoOf, useIsp } from "../lib/isp";
 import { madeOf } from "../lib/kernel";
+import type { LanPort } from "../lib/lanPorts";
 import { fibre, hostLink, LIGHT_TONE, memory, session, thermal } from "../lib/state";
 import { used } from "../pages/internet/conns";
 import { DeviceLights } from "./DeviceLights";
@@ -41,6 +42,14 @@ function Line({
     </div>
   );
 }
+
+export const PORT_KIND = {
+  bridge: "overview.bridge",
+  pppoe: "ports.pppoe",
+  dhcp: "ports.dhcp",
+  static: "internet.modeStatic",
+  lan: "ports.lan",
+} as const;
 
 const KIND = { pppoe: "PPPoE", static: "internet.tabStatic", dhcp: "DHCP" } as const;
 
@@ -77,14 +86,70 @@ function Logo({ isp, className }: { isp: Isp | null; className: string }) {
   );
 }
 
-export function StatusPanel() {
+/**
+ * "Internet 1 | Internet 2": the chosen one blue, a dot each for up and down. There
+ * is no switch for a port alone.
+ */
+function InternetSwitch({
+  list,
+  chosen,
+  onChoose,
+}: {
+  list: LanPort[];
+  chosen: LanPort | undefined;
+  onChoose: (id: LanPort["id"]) => void;
+}) {
+  const { t } = useI18n();
+  if (list.length < 2) return null;
+  return (
+    <fieldset
+      aria-label={t("ports.switch")}
+      className="flex h-8 items-center divide-x divide-base-content/20 rounded-md border border-base-content/15"
+    >
+      {list.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          aria-pressed={p.id === chosen?.id}
+          onClick={() => onChoose(p.id)}
+          className={`flex h-3.5 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-2 text-[13px] transition-colors ${p.id === chosen?.id ? "text-info" : ""}`}
+        >
+          <span
+            className={`size-1.5 shrink-0 rounded-full ${p.up ? "bg-success" : "bg-error"}`}
+            aria-hidden
+          />
+          {t("ports.internet", { n: p.id })}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+/**
+ * @nets are the internets of a board with two LAN ports, null on one with a single
+ * port, and @net is the one shown.
+ */
+export function StatusPanel({
+  nets,
+  net,
+  onChoose,
+}: {
+  nets: LanPort[] | null;
+  net: LanPort | undefined;
+  onChoose: (id: LanPort["id"]) => void;
+}) {
   const { t, lang } = useI18n();
   const { data: live } = useLive();
   const now = useTraffic().at(-1);
   const mgmt = useMgmt().data;
   const f = fibre(live);
   const s = session(live);
-  const isp = useIsp(s.up ? (s.address ?? "") : null);
+  /* The ONU asks over a connection of its own; the fibre's provider is the other port's too. */
+  const asks = nets ? nets.find((p) => p.address) : null;
+  const isp = useIsp(nets ? (asks?.address ?? null) : s.up ? (s.address ?? "") : null);
+  const own = net ? net.mode !== "bridge" : s.configured;
+  const address = net ? net.address : s.address;
+  const prefix = net ? net.prefix : s.prefix;
   const link = hostLink(live);
   const mem = memory(live);
   const th = thermal(live);
@@ -116,13 +181,23 @@ export function StatusPanel() {
             {t("nav.fibre")}
           </span>
           <span className="flex min-w-0 items-center justify-center gap-1.5 px-2">
-            <Dot tone={s.configured ? (s.up ? "good" : "bad") : link.up ? "info" : "bad"} />
-            {s.configured ? kinds.join(", ") : t("overview.bridge")}
+            {net ? (
+              <>
+                <Dot tone={net.up ? (own ? "good" : "info") : "bad"} />
+                {t(PORT_KIND[net.mode])}
+              </>
+            ) : (
+              <>
+                <Dot tone={s.configured ? (s.up ? "good" : "bad") : link.up ? "info" : "bad"} />
+                {s.configured ? kinds.join(", ") : t("overview.bridge")}
+              </>
+            )}
           </span>
         </div>
       </div>
       <div className="grid content-start gap-2">
-        {s.configured && (
+        {nets && <InternetSwitch list={nets} chosen={net} onChoose={onChoose} />}
+        {(own || isp) && (
           <div
             className="flex h-5 items-center gap-2 leading-5"
             title={isp ? `AS${isp.asn}` : undefined}
@@ -134,14 +209,15 @@ export function StatusPanel() {
           </div>
         )}
         <dl className="grid gap-2">
-          {s.configured && (
+          {own && (
             <Line name={t("overview.address4")}>
-              <span key={s.address} className="soft-in">
-                {s.address ?? "–"}
+              <span key={address} className="soft-in">
+                {address ?? "–"}
               </span>
             </Line>
           )}
-          {s.prefix && <Line name={t("overview.address6")}>{s.prefix}</Line>}
+          {prefix && <Line name={t("overview.address6")}>{prefix}</Line>}
+          {net && !own && <Line name={t("ports.connection")}>{t("overview.bridge")}</Line>}
           <Line name="LAN IP">
             <span key={mgmt?.address} className="soft-in">
               {mgmt?.address?.split("/")[0] ?? "–"}

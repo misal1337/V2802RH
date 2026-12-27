@@ -846,6 +846,28 @@ export const en = {
     fw: "The ONU has no firewall of its own yet. Whatever stands behind it filters the traffic. This comes with a later software version.",
     ipoe: "The ONU holds no connection with a fixed address or from DHCP yet, only PPPoE. This comes with a later software version.",
   },
+  ports: {
+    pppoe: "PPPoE",
+    dhcp: "DHCP",
+    blue: "2.5G port (blue)",
+    yellow: "1G port (yellow)",
+    bridge: "Bridge",
+    lan: "LAN port",
+    use: "What the port is for",
+    noCable: "No cable",
+    linked: "Connected",
+    bridgeHint:
+      "Your own router behind this port gets the service of the fiber. The VLAN is found by itself.",
+    lanHint: "For this page and the devices plugged in here. It has no internet of its own.",
+    lanSharedHint: "The devices plugged in here use the internet of the other port.",
+    address: "LAN address of this port",
+    addressShared:
+      "The other port has addresses of this network. Use another, e.g. 192.168.10.1/24.",
+    saved: "Saved and in force.",
+    internet: "Internet {n}",
+    switch: "Internet connection",
+    connection: "Connection",
+  },
   internet: {
     soon: "soon",
     mtuRfc: "MTU {mtu}, RFC 4638",

@@ -15,6 +15,8 @@ export type Board = {
   title: string;
   /** Whether the picture shows the front with its lights. */
   lights: boolean;
+  /** Its LAN ports: with two, each has a service of its own (lib/lanPorts.ts). */
+  lanPorts: 1 | 2;
   /** The laser driver, and the MiB of memory and flash. */
   optics: string;
   ramMib: number;
@@ -30,6 +32,7 @@ export const WAVE_FIBER: Board = {
   host: "wave-fiber-onu",
   title: "GPON",
   lights: true,
+  lanPorts: 1,
   optics: "RTL8290C",
   ramMib: 64,
   flashMib: 16,
@@ -43,6 +46,7 @@ export const V2802RH: Board = {
   host: "v2802rh",
   title: "V2802RH",
   lights: false,
+  lanPorts: 2,
   optics: "GN25L95",
   ramMib: 32,
   flashMib: 4,

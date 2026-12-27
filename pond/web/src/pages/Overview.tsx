@@ -6,17 +6,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Activity, ChevronRight, Cpu, EthernetPort, Globe } from "lucide-react";
-import { Fragment, type ReactNode, useMemo } from "react";
+import { Fragment, type ReactNode, useMemo, useState } from "react";
 import { banksQuery, useFirmware, useOmci } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
 import { BridgePicture } from "../components/BridgePicture";
 import { HardwareCutaway } from "../components/HardwareCutaway";
 import { ArcGauge, FlashMap, OpticalRangeBar, SharedFiberBar } from "../components/OverviewGauges";
-import { StatusPanel } from "../components/StatusPanel";
+import { PORT_KIND, StatusPanel } from "../components/StatusPanel";
 import { Badge, Card, Figure } from "../components/ui";
 import { useI18n } from "../i18n";
 import { BOARD } from "../lib/board";
 import { dbmText, decimal, duration, integer, percent } from "../lib/format";
+import { internets, type LanPort } from "../lib/lanPorts";
 import { oltName } from "../lib/oltName";
 import { Mib, unit } from "../lib/omci";
 import {
@@ -119,11 +120,19 @@ export function Overview() {
   const olt = useMemo(() => (omci ? unit(new Mib(omci)).olt : null), [omci]);
 
   const f = fibre(live);
-  const s = session(live);
+  /* On a board with two LAN ports, the internet of each, and the one that is shown. */
+  const nets = BOARD.lanPorts === 2 ? internets(live) : null;
+  const [chosen, setChosen] = useState<LanPort["id"] | null>(null);
+  const net = nets?.find((p) => p.id === chosen) ?? nets?.[0];
+  const sum = session(live, net?.conn);
+  /* What a port in the provider's bridge has is its router's: the ONU knows none of it. */
+  const s = net && !net.conn ? { ...sum, configured: false, up: false } : sum;
   /* How the ONU connects itself, when it is no bridge: each kind of its connections once. */
-  const modes = KINDS.filter((k) => used(live).some((c) => c.kind === k))
-    .map((k) => t(KIND_WORD[k]))
-    .join(", ");
+  const modes = net
+    ? t(PORT_KIND[net.mode])
+    : KINDS.filter((k) => used(live).some((c) => c.kind === k))
+        .map((k) => t(KIND_WORD[k]))
+        .join(", ");
   const dns = s.dns.filter((x) => !x.includes(":"));
   const netRows: [string, string | null | undefined][] = [
     [t("overview.mode"), modes],
@@ -154,7 +163,7 @@ export function Overview() {
     <div className="flex flex-1 max-lg:flex-col">
       <h1 className="sr-only">{t("overview.title")}</h1>
       <div className="shrink-0 border-base-300 bg-base-100 max-lg:border-b lg:w-80 lg:border-r">
-        <StatusPanel />
+        <StatusPanel nets={nets} net={net} onChoose={setChosen} />
       </div>
       <div className="min-w-0 flex-1 p-3">
         {/*

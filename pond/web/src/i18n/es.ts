@@ -858,6 +858,28 @@ export const es: Dictionary = {
     fw: "La ONU aún no tiene un firewall propio. Lo que está detrás de ella filtra el tráfico. Esto llegará en una versión de software posterior.",
     ipoe: "La ONU aún no admite conexiones con dirección fija ni por DHCP, solo PPPoE. Esto llegará en una versión de software posterior.",
   },
+  ports: {
+    pppoe: "PPPoE",
+    dhcp: "DHCP",
+    blue: "Puerto 2.5G (azul)",
+    yellow: "Puerto 1G (amarillo)",
+    bridge: "Puente",
+    lan: "Puerto LAN",
+    use: "Para qué es el puerto",
+    noCable: "Sin cable",
+    linked: "Conectado",
+    bridgeHint:
+      "Su propio router en este puerto recibe el servicio de la fibra. La VLAN se encuentra sola.",
+    lanHint: "Para esta página y los dispositivos conectados aquí. No tiene internet propio.",
+    lanSharedHint: "Los dispositivos conectados aquí usan el internet del otro puerto.",
+    address: "Dirección LAN de este puerto",
+    addressShared:
+      "El otro puerto tiene direcciones de esta red. Use otra, p. ej. 192.168.10.1/24.",
+    saved: "Guardado y en vigor.",
+    internet: "Internet {n}",
+    switch: "Conexión a internet",
+    connection: "Conexión",
+  },
   internet: {
     soon: "pronto",
     mtuRfc: "MTU {mtu}, RFC 4638",

@@ -201,6 +201,71 @@ function ipoe(id: number, kind: IpoeInfo["kind"], vlan: string): IpoeInfo {
     lease: null,
   };
 }
+/*
+ * POND_MOCK_SCENARIO=ports: a V2802RH with PPPoE on its first LAN port and a
+ * static address on the second, both in VLAN 100.
+ */
+if (SCENARIO === "ports") {
+  rootSecret = "scenario-only";
+  signedIn = { user: "admin", must_change: false, idle_timeout_s: 900 };
+  const lan = (id: number, conn: string, port: string, address: string) => ({
+    id,
+    name: "",
+    conn,
+    vlan: "",
+    port,
+    address,
+    dhcp: "on" as const,
+    pool_from: "",
+    pool_to: "",
+    lease_s: 86_400,
+    ipv6: "off" as const,
+    ipv6_subnet: "0",
+  });
+  const sfp = LIVE.ports.find((p) => p.name === "sfp");
+  if (sfp) LIVE.ports.push({ ...sfp, name: "eth1", speed_mbit: 1000 });
+  settings.sessions = [
+    {
+      id: 1,
+      user: "user1@example.net",
+      secret_set: true,
+      service: "",
+      gem: "auto",
+      vlan: "100",
+      mac: "",
+      family: "both",
+      pass: "off",
+      host_vlan: "",
+      hands_on: false,
+      dev: "wan100",
+      gem_dev: "gem278",
+      ppp: "ppp0",
+      ipv4: "203.0.113.21",
+      ipv6: null,
+      prefix: "2001:db8:1200::/56",
+      prefix_host: null,
+      lan: null,
+      gateway: "198.51.100.1",
+      dns: "198.51.100.53",
+    },
+  ];
+  settings.pass = null;
+  settings.ipoe = [
+    {
+      ...ipoe(2, "static", "100"),
+      address: "192.0.2.10/24",
+      gateway: "192.0.2.1",
+      up: true,
+      ipv4: "192.0.2.10/24",
+      router: "192.0.2.1",
+    },
+  ];
+  settings.lans = [
+    lan(1, "pppoe:1", "", "192.168.0.1/24"),
+    lan(2, "ipoe:2", "eth1", "192.168.10.1/24"),
+  ];
+}
+
 if (SCENARIO === "sessions" || SCENARIO === "demo" || SCENARIO === "production") {
   const one = (id: number, family: SessionInfo["family"], up: boolean): SessionInfo => ({
     id,
@@ -1238,6 +1303,13 @@ const stick = [
    * The devices with a lease, a value apart from the settings, as pond
    * serves it; a stick whose software has no networks has no such value.
    */
+  http.get("*/api/get/settings", async () => {
+    await delay(120);
+    return (
+      away() ?? (signedIn ? HttpResponse.json({ id: "settings", value: settings }) : unauthorized())
+    );
+  }),
+
   http.get("*/api/get/leases", async () => {
     await delay(150);
     if (!signedIn) return away() ?? unauthorized();
@@ -1734,6 +1806,7 @@ const stick = [
     if (body.IPV6_SUBNET !== undefined) x.ipv6_subnet = body.IPV6_SUBNET;
     if (body.IPV6_MODE !== undefined) x.ipv6_mode = body.IPV6_MODE;
     if (body.IPV6_ADDRESS !== undefined) x.ipv6_address = body.IPV6_ADDRESS;
+    if (body.PORT !== undefined) x.port = body.PORT;
     return HttpResponse.json({ id: "lan", ok: true });
   }),
 

@@ -26,13 +26,15 @@ import { QueryNote } from "../components/Read";
 import { SidePanel, withPanel } from "../components/SidePanel";
 import { Dot } from "../components/ui";
 import { useI18n } from "../i18n";
+import { BOARD } from "../lib/board";
 import { takeOltLogin } from "../lib/handoff";
 import { type FibreView, fibre, lans, served } from "../lib/state";
 import { FirewallSection, useFwCount } from "./Firewall";
 import { ConnForm } from "./internet/ConnForm";
 import { ConnList } from "./internet/ConnList";
-import { ModeCard } from "./internet/ModeCard";
 import { type Conn, conns, type Kind, room } from "./internet/conns";
+import { ModeCard } from "./internet/ModeCard";
+import { PortCards } from "./internet/PortCards";
 import { useServices } from "./internet/shared";
 import { LanDevices, LanNets, useLanCounts } from "./Lan";
 import { NatSection, useNatCount } from "./Nat";
@@ -93,15 +95,14 @@ function Conns() {
   };
   const shown = open || editing != null;
   /* A bridge has no connections of its own: the router's form makes the first. */
-  const routes = list.length > 0 || lans(live).length > 0 || login != null;
+  const routes =
+    list.length > 0 || (BOARD.lanPorts === 1 && lans(live).length > 0) || login != null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <QueryNote reads={[omci, net]} aside />
       {!l2 && <NoServices fib={fib} />}
-      <div className="shrink-0">
-        <ModeCard />
-      </div>
+      <div className="shrink-0">{BOARD.lanPorts === 2 ? <PortCards /> : <ModeCard />}</div>
       {routes && (
         <div className={`${withPanel(shown)} shrink-0 xl:h-[40rem] xl:flex-none`}>
           <div className="min-h-0">

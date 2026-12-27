@@ -337,10 +337,13 @@ export interface InternetView {
  */
 export const inUse = (live: Live | undefined) => lans(live).find((l) => l.vlan === "")?.conn;
 
-/** The connections in sum; with a home network, the one it goes out by alone. */
-export function session(live: Live | undefined): InternetView {
+/**
+ * The connections in sum; with @conn, or else a home network, the one it goes out
+ * by alone.
+ */
+export function session(live: Live | undefined, conn?: string | null): InternetView {
   const s = live?.settings;
-  const key = inUse(live);
+  const key = conn ?? inUse(live);
   const all = sessions(live).filter((x) => !key || `pppoe:${x.id}` === key);
   const ip = ipoes(live).filter((x) => !key || `ipoe:${x.id}` === key);
   const main = all.find((x) => x.handsOn) ?? all[0] ?? null;
@@ -540,10 +543,14 @@ export interface LanView {
   /** How they get it: "dhcp", "slaac" or "static", with the ONU's address then. */
   mode6: string;
   address6: string;
+  /** "eth1" for the second LAN port, "" for the first. */
+  port: string;
 }
 
+/** The networks; a LAN port left in the provider's bridge ("bridge") is none. */
 export function lans(live: Live | undefined): LanView[] {
-  return (live?.settings?.lans ?? []).map((x) => ({
+  const nets = (live?.settings?.lans ?? []).filter((x) => x.conn !== "bridge");
+  return nets.map((x) => ({
     id: x.id,
     name: x.name ?? "",
     conn: x.conn,
@@ -556,6 +563,7 @@ export function lans(live: Live | undefined): LanView[] {
     ipv6: x.ipv6 === "on",
     mode6: x.ipv6_mode || "dhcp",
     address6: x.ipv6_address ?? "",
+    port: x.port ?? "",
   }));
 }
 

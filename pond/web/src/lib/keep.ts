@@ -25,7 +25,7 @@ const waits = (s: Read) => s.applying || (s.trials ?? []).some((x) => x.name ===
 export async function kept(
   confirm: () => Promise<unknown>,
   read: () => Promise<Read>,
-  conn: string,
+  conn: string | ((s: Read) => boolean),
   pause: () => Promise<unknown> = () => new Promise((r) => setTimeout(r, 1000)),
   tries = 20,
 ): Promise<void> {
@@ -35,7 +35,7 @@ export async function kept(
     try {
       const s = await read();
       if (!waits(s)) {
-        if (routerSet(s, conn)) return;
+        if (typeof conn === "string" ? routerSet(s, conn) : conn(s)) return;
         throw new ApiError(409, "changes", "the settings were taken back: nothing was changed");
       }
       if (!s.applying) await confirm();

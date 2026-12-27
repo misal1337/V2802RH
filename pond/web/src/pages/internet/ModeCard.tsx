@@ -44,14 +44,14 @@ import { useVlanKind, VlanField, vlanOptions } from "./VlanField";
 type Selected = "bridge" | "router";
 
 /* "a b" of the two boxes; empty for the provider's own. */
-const joinDns = (one: string, two: string) =>
+export const joinDns = (one: string, two: string) =>
   [one, two]
     .map((x) => x.trim())
     .filter(Boolean)
     .join(" ");
 
 /* DNS 1 and DNS 2, each in a box of its own. */
-function DnsFields({
+export function DnsFields({
   value: [one, two],
   onChange,
   hint,
@@ -83,15 +83,15 @@ function DnsFields({
   );
 }
 
-const validDns = (x: string) => x.trim() === "" || ip4(x.trim()) != null;
+export const validDns = (x: string) => x.trim() === "" || ip4(x.trim()) != null;
 
 /* The saved "a b" as the two boxes. */
-const splitDns = (x: string): [string, string] => {
+export const splitDns = (x: string): [string, string] => {
   const [one = "", two = ""] = x.split(/\s+/).filter(Boolean);
   return [one, two];
 };
 
-async function retry<T>(fn: () => Promise<T>): Promise<T> {
+export async function retry<T>(fn: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++) {
     try {
       return await fn();
