@@ -543,6 +543,16 @@ printf '%s\n' LAN2_CONN=bridge LAN2_PORT=eth1 >"$ONU_ROOT/run/onu.conf"
 "$MODE_SCRIPT" reload 2>/dev/null
 check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = bridge ] && [ ! -e "$ONU_ROOT/run/onu-routed-port" ]'
 check '[ ! -e "$ONU_ROOT/run/network.d/nets" ]'
+# From a port of the ONU's own the page's rules come once the ports are alike.
+printf '%s\n' LAN2_CONN=none LAN2_PORT=eth1 LAN2_ADDRESS=192.168.0.1/24 LAN2_DHCP=on \
+	LAN2_LEASE=3600 >"$ONU_ROOT/run/onu.conf"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = "routed eth1" ]'
+printf '%s\n' LAN2_CONN=bridge LAN2_PORT=eth1 >"$ONU_ROOT/run/onu.conf"
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = bridge ]'
+check 'sed -n "/onu-nl link del omcibr0/,\$p" "$LOG" | grep -q "onu-pvid rules"'
 mv "$T/account" "$ONU_ROOT/run/onu-pppoe1"
 rm -rf "$ONU_ROOT/sys/class/net/eth1" "$ONU_ROOT/sys/class/net/omcibr0" "$ONU_ROOT/run/onu-mgmt"
 

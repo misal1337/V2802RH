@@ -189,7 +189,11 @@ follow_setup() {
 		#!/bin/sh
 		echo "\$*" >>"$T/nl"
 		[ "\$1" = fdb ] && cat "$T/fdb"
-		[ "\$1 \$2" = "filter prefs" ] && cat "$T/prefs"
+		[ "\$1 \$2" = "filter prefs" ] && if [ "\$3" = eth1 ] && [ -e "$T/prefs1" ]; then
+			cat "$T/prefs1"
+		else
+			cat "$T/prefs"
+		fi
 		exit 0
 	EOS
 	cat >"$T/bin/sleep" <<-EOS
@@ -267,6 +271,15 @@ check '[ "$(state)" = 744 ]'
 : >"$T/world"
 follow_from 0 6
 check '[ "$(grep -c "filter add eth0 pref 3 dst" "$T/nl")" -ge 3 ]'
+# Two ports alike, and they are missing on the second alone.
+mkdir -p "$ONU_ROOT/sys/class/net/eth1"
+printf '1\n3\n4\n5\n1000\n' >"$T/prefs"
+: >"$T/nl"
+follow_from 0 6
+check '! grep -q "filter add" "$T/nl"'
+printf '1\n1000\n' >"$T/prefs1"
+follow_from 0 6
+check 'grep -q "filter add eth0 pref 3 dst" "$T/nl"'
 teardown
 
 echo "the search: the operator's only VLAN is the PVID, and follows the operator"

@@ -686,6 +686,13 @@ rules_there() {
 	for p in $want; do
 		case $have in *" $p "*) ;; *) return 1 ;; esac
 	done
+	# Without a port of the stick's own the second has the first's rules.
+	if [ -z "$port" ] && [ -d "$ROOT/sys/class/net/eth1" ]; then
+		have=" $(onu-nl filter prefs eth1 2>/dev/null | tr '\n' ' ')"
+		for p in $want; do
+			case $have in *" $p "*) ;; *) return 1 ;; esac
+		done
+	fi
 	[ -e "$RUN/onu-pvid-hgu" ] && hgu_vlan >/dev/null || return 0
 	have=" $(onu-nl filter prefs pon 2>/dev/null | tr '\n' ' ')"
 	case $have in *" $WAN_POP "*) ;; *) return 1 ;; esac

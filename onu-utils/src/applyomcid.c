@@ -401,6 +401,13 @@ void omcid_sync(const char *want)
 	if (starts(buf_str(&told), "routed ") && !starts(want, "routed ")) {
 		rm_f(routed);
 		bridge_down();
+		/*
+		 * What came down before this put the rules of the page while the
+		 * ports still differed, on the first alone: again, on both.
+		 */
+		if (!exists(PATHF(path, "%s/run/onu-pvid-port", g_root)))
+			run(0, "onu-pvid", "rules", NULL);
+		PATHF(path, "%s/run/onu-omcid", g_root);
 	}
 	buf_free(&told);
 	if (starts(want, "held ") || starts(want, "routed ")) {
