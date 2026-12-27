@@ -28,8 +28,7 @@ static void check(bool ok, const char *what)
 static void test_json(void)
 {
 	static const char s[] =
-		"{ \"a\" : [ 1, {\"b\":\"x\\\"y\\u0041\\n\"} , [], {} ], \"url\":\"https:\\/\\/h\\/p\","
-		"\"status\" :\"valid\", \"n\": null }";
+		"{ \"a\" : [ 1, {\"b\":\"x\\\"y\\u0041\\n\"} , [], {} ], \"url\":\"https:\\/\\/h\\/p\",\"status\" :\"valid\", \"n\": null }";
 	char v[64];
 
 	puts("JSON");
@@ -54,12 +53,12 @@ static void test_text(void)
 	uint8_t b[16];
 
 	puts("texts");
-	text_b64(&t, "\xfb\xff\xfe" "a", 4, true);
+	text_b64(&t, "\xfb\xff\xfe\x61", 4, true);
 	check(!strcmp(out, "-__-YQ"), "base64url without padding");
 	t = (struct text)TEXT(out);
-	text_b64(&t, "\xfb\xff\xfe" "a", 4, false);
+	text_b64(&t, "\xfb\xff\xfe\x61", 4, false);
 	check(!strcmp(out, "+//+YQ=="), "base64 with it");
-	check(b64_bytes("-__-YQ", 6, b, sizeof(b)) == 4 && !memcmp(b, "\xfb\xff\xfe" "a", 4) &&
+	check(b64_bytes("-__-YQ", 6, b, sizeof(b)) == 4 && !memcmp(b, "\xfb\xff\xfe\x61", 4) &&
 	      b64_bytes("a*", 2, b, sizeof(b)) == -1 && b64_bytes("YWJj", 4, b, 2) == -1,
 	      "and back, but no other character, nor past the room");
 	t = (struct text)TEXT(out);
@@ -135,23 +134,23 @@ static void test_providers(void)
 	      "Duck DNS takes the token and its own part of the name");
 	check(provider_url(&e, true, "2001:db8::1", u, sizeof(u)) && strstr(u, "&ipv6=2001:db8::1"),
 	      "and IPv6 by a parameter of its own");
-	strcpy(e.host, "myhome");
+	snprintf(e.host, sizeof(e.host), "%s", "myhome");
 	check(provider_url(&e, false, "203.0.113.7", u, sizeof(u)) && strstr(u, "domains=myhome&"),
 	      "or the name typed alone");
-	strcpy(e.service, "desec.io");
-	strcpy(e.host, "me.dedyn.io");
+	snprintf(e.service, sizeof(e.service), "%s", "desec.io");
+	snprintf(e.host, sizeof(e.host), "%s", "me.dedyn.io");
 	check(provider_url(&e, false, "203.0.113.7", u, sizeof(u)) &&
 	      strstr(u, "username=me.dedyn.io&password=tok%20en&hostname=me.dedyn.io"),
 	      "deSEC's user name is the name");
-	strcpy(e.service, "dyn.com");
-	strcpy(e.user, "a@b");
+	snprintf(e.service, sizeof(e.service), "%s", "dyn.com");
+	snprintf(e.user, sizeof(e.user), "%s", "a@b");
 	check(provider_url(&e, true, "2001:db8::1", u, sizeof(u)) &&
 	      strstr(u, "https://a%40b:tok%20en@members") && strstr(u, "myip=2001:db8::1"),
 	      "one address for both families");
-	strcpy(e.service, "3322.org");
+	snprintf(e.service, sizeof(e.service), "%s", "3322.org");
 	check(!provider_url(&e, true, "2001:db8::1", u, sizeof(u)), "a provider without IPv6 has none");
-	strcpy(e.service, "custom");
-	strcpy(e.url, "https://x.example/?h=[DOMAIN]&t=[PASSWORD]&a=[IP]&[z]");
+	snprintf(e.service, sizeof(e.service), "%s", "custom");
+	snprintf(e.url, sizeof(e.url), "%s", "https://x.example/?h=[DOMAIN]&t=[PASSWORD]&a=[IP]&[z]");
 	check(provider_url(&e, false, "203.0.113.7", u, sizeof(u)) &&
 	      !strcmp(u, "https://x.example/?h=me.dedyn.io&t=tok%20en&a=203.0.113.7&[z]"),
 	      "an address of one's own");
@@ -162,7 +161,7 @@ static void test_providers(void)
 	for (size_t i = 0; i < providers_n; i++) {
 		struct url p;
 
-		strcpy(e.service, providers[i].name);
+		snprintf(e.service, sizeof(e.service), "%s", providers[i].name);
 		if (providers[i].way == WAY_URL &&
 		    (!provider_url(&e, false, "203.0.113.7", u, sizeof(u)) || !url_parse(u, &p) ||
 		     (strchr(u, '[') && !strstr(u, "host["))))

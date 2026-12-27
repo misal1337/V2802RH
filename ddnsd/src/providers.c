@@ -208,4 +208,4 @@ const struct provider providers[] = {
 	  NULL, NULL },
 };
 
-const size_t providers_n = sizeof(providers) / sizeof(providers[0]);
+const size_t providers_n = sizeof(providers) / sizeof(struct provider);

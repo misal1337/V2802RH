@@ -38,11 +38,11 @@ size_t dns_query(uint16_t id, const char *name, int type, uint8_t *out, size_t c
  * Return: how many, or -1 for a message that is no answer to it.
  */
 int dns_answer(const uint8_t *msg, size_t len, uint16_t id, int type,
-	       char (*out)[NET_NAME_MAX + 2], int max);
+	       char out[][NET_NAME_MAX + 2], int max);
 
 /* The records of @type of @name, asked of the way's servers; -1 without an answer. */
 int net_lookup(const struct way *w, const char *name, int type,
-	       char (*out)[NET_NAME_MAX + 2], int max);
+	       char out[][NET_NAME_MAX + 2], int max);
 
 /* A TCP connection to @host, a name or an address, with a limit on each wait; -1 and why. */
 int net_connect(const struct way *w, const char *host, int port, int timeout_s,

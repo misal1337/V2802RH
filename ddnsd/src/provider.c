@@ -109,7 +109,7 @@ static int refused(const struct entry *e, const char *said, char *why, size_t ca
 
 	why[0] = '\0';
 	if (g_a.status == 401 || g_a.status == 403)
-		text_add(&t, "the provider refused the sign-in");
+		text_add(&t, "the provider does not take the account");
 	else
 		text_addf(&t, "the provider answered %d", g_a.status);
 	if (!said || !*said || *said == '<' || (*e->pass && strstr(said, e->pass)))

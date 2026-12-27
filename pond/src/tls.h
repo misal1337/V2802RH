@@ -42,6 +42,7 @@ bool tls_on(void);
  * errno for the key.
  */
 int tls_reload(void);
+void tls_poll(void);
 
 /*
  * Listen on @ip, an IPv4 address with or without its prefix, with each scheme

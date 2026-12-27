@@ -71,7 +71,10 @@ interface Section {
 }
 
 /* The pages of a router, which a bridge has no use for; the LAN has a section of its own. */
-const ROUTER: Entry[] = INTERNET_PAGES.filter((p) => p !== "wan" && p !== "lan").map((p) => ({
+const ROUTER: Entry[] = INTERNET_PAGES.filter(
+  /* Dynamic DNS has its client in the image of the board of two ports alone. */
+  (p) => p !== "wan" && p !== "lan" && (p !== "ddns" || BOARD.lanPorts === 2),
+).map((p) => ({
   to: `/internet/${p}`,
   key: `nav.${p}`,
 }));

@@ -19,6 +19,10 @@ const struct prov pond_provs[] = {
 	{ "product", "System",
 	  "The name the panel shows for the system, which the files it hands "
 	  "out are named after", prov_product, prov_product_write, 0 },
+	{ "ddns", "System",
+	  "The names at Dynamic DNS providers, what became of each, and the "
+	  "connections with their addresses",
+	  prov_ddns, prov_ddns_write, PROV_VOLATILE },
 	{ "clock", "System",
 	  "The stick's clock: its time, the source that sets it and how near "
 	  "it is, and what NTP, PTP and the OLT gave",

@@ -33,6 +33,7 @@ import type {
   GetClock200,
   GetCpu200,
   GetCrash200,
+  GetDdns200,
   GetFakeOk200,
   GetFirmware200,
   GetGemCounters200,
@@ -89,6 +90,8 @@ import type {
   SetClockBody,
   SetCrash200,
   SetCrashBody,
+  SetDdns200,
+  SetDdnsBody,
   SetDmz200,
   SetDmzBody,
   SetDos200,
@@ -1187,6 +1190,111 @@ export const useSetHwopt = <TError = Error | UnauthorisedResponse, TContext = un
   TContext
 > => {
   return useMutation(getSetHwoptMutationOptions(options), queryClient);
+};
+
+export const getSetDdnsUrl = () => {
+  return `/api/set/ddns`;
+};
+
+/**
+ * A name set, changed, or with an empty SERVICE removed; PASS and URL that are not sent stay as they are
+ * @summary Change ddns
+ */
+export const setDdns = async (
+  setDdnsBody: SetDdnsBody,
+  options?: Parameters<typeof pondFetch>[1],
+): Promise<SetDdns200> => {
+  const getHeaders = (
+    h?: NonNullable<RequestInit["headers"]>,
+  ): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(
+          h as Iterable<Iterable<string>>,
+          (entry) => Array.from(entry) as [string, string],
+        ),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+  return pondFetch<SetDdns200>(getSetDdnsUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "text/plain", ...getHeaders(options?.headers) },
+    body: setDdnsBody,
+  });
+};
+
+export const getSetDdnsMutationKey = () => ["setDdns"] as const;
+
+export const getSetDdnsMutationOptions = <
+  TError = Error | UnauthorisedResponse,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof setDdns>>,
+    TError,
+    SetDdnsMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof pondFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof setDdns>>,
+  TError,
+  SetDdnsMutationVariables,
+  TContext
+> => {
+  const mutationKey = getSetDdnsMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof setDdns>>,
+    SetDdnsMutationVariables
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return setDdns(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SetDdnsMutationResult = NonNullable<Awaited<ReturnType<typeof setDdns>>>;
+export type SetDdnsMutationBody = SetDdnsBody;
+export type SetDdnsMutationError = Error | UnauthorisedResponse;
+export type SetDdnsMutationVariables = { data: SetDdnsBody };
+
+/**
+ * @summary Change ddns
+ */
+export const useSetDdns = <TError = Error | UnauthorisedResponse, TContext = unknown>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof setDdns>>,
+      TError,
+      SetDdnsMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof setDdns>>,
+  TError,
+  SetDdnsMutationVariables,
+  TContext
+> => {
+  return useMutation(getSetDdnsMutationOptions(options), queryClient);
 };
 
 export const getSetClockUrl = () => {
@@ -4031,6 +4139,118 @@ export function useGetProduct<
   queryClient?: QueryClient,
 ): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
   const queryOptions = getGetProductQueryOptions(options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, TData, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+export const getGetDdnsUrl = () => {
+  return `/api/get/ddns`;
+};
+
+/**
+ * The names at Dynamic DNS providers, what became of each, and the connections with their addresses
+ * @summary The value ddns
+ */
+export const getDdns = async (options?: Parameters<typeof pondFetch>[1]): Promise<GetDdns200> => {
+  return pondFetch<GetDdns200>(getGetDdnsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDdnsQueryKey = () => {
+  return [`/api/get/ddns`] as const;
+};
+
+export const getGetDdnsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDdns>>,
+  TError = UnauthorisedResponse | Error,
+>(options?: {
+  query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDdns>>, TError, TData>>;
+  request?: SecondParameter<typeof pondFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDdnsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDdns>>> = ({ signal }) =>
+    getDdns({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getDdns>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, TData, TError> };
+};
+
+export type GetDdnsQueryResult = NonNullable<Awaited<ReturnType<typeof getDdns>>>;
+export type GetDdnsQueryError = UnauthorisedResponse | Error;
+
+export function useGetDdns<
+  TData = Awaited<ReturnType<typeof getDdns>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDdns>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDdns>>,
+          TError,
+          Awaited<ReturnType<typeof getDdns>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDdns<
+  TData = Awaited<ReturnType<typeof getDdns>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDdns>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDdns>>,
+          TError,
+          Awaited<ReturnType<typeof getDdns>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+export function useGetDdns<
+  TData = Awaited<ReturnType<typeof getDdns>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDdns>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+/**
+ * @summary The value ddns
+ */
+
+export function useGetDdns<
+  TData = Awaited<ReturnType<typeof getDdns>>,
+  TError = UnauthorisedResponse | Error,
+>(
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof getDdns>>, TError, TData>>;
+    request?: SecondParameter<typeof pondFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  const queryOptions = getGetDdnsQueryOptions(options);
 
   const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
     queryKey: DataTag<QueryKey, TData, TError>;

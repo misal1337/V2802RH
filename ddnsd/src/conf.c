@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "conf.h"
+#include "text.h"
 
 static void set(char *out, size_t cap, const char *v, size_t n)
 {
@@ -91,12 +92,12 @@ int conf_conns(const char *text, struct conn_up *c)
 		snprintf(c[n].way.iface, sizeof(c[n].way.iface), "%s", word[1]);
 		snprintf(c[n].way.addr, sizeof(c[n].way.addr), "%s", word[2]);
 		for (part = strtok_r(word[3], ",", &at); part; part = strtok_r(NULL, ",", &at))
-			if (c[n].way.ndns < NET_DNS_MAX && !strchr(part, ':') && strlen(part) < 16)
-				strcpy(c[n].way.dns[c[n].way.ndns++], part);
+			if (c[n].way.ndns < NET_DNS_MAX && strcmp(part, "-") && !strchr(part, ':'))
+				snprintf(c[n].way.dns[c[n].way.ndns++], 16, "%.15s", part);
 		for (part = word[4] ? strtok_r(word[4], ",", &at) : NULL; part;
 		     part = strtok_r(NULL, ",", &at))
-			if (c[n].nlan < LANS && strlen(part) < 16)
-				strcpy(c[n].lan[c[n].nlan++], part);
+			if (c[n].nlan < LANS && strcmp(part, "-"))
+				snprintf(c[n].lan[c[n].nlan++], 16, "%.15s", part);
 		n++;
 	}
 	return n;
@@ -113,7 +114,7 @@ bool public4(const char *ip)
 
 	if (inet_pton(AF_INET, ip, &a) != 1)
 		return false;
-	for (size_t i = 0; i < sizeof(private) / sizeof(private[0]); i++)
+	for (size_t i = 0; i < ARRAY_SIZE(private); i++)
 		if (!((ntohl(a.s_addr) ^ private[i].net) >> (32 - private[i].len)))
 			return false;
 	return true;

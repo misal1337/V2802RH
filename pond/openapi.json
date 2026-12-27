@@ -581,6 +581,144 @@
         "operationId": "setHwopt"
       }
     },
+    "/api/set/ddns": {
+      "post": {
+        "tags": [
+          "values"
+        ],
+        "summary": "Change ddns",
+        "description": "A name set, changed, or with an empty SERVICE removed; PASS and URL that are not sent stay as they are",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "KEY=VALUE lines, one per line",
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ID": {
+                    "type": "string",
+                    "description": "its place, 1 to 4"
+                  },
+                  "SERVICE": {
+                    "type": "string",
+                    "description": "the provider, by ddnsd's name of it, or custom; empty removes the name",
+                    "maxLength": 64
+                  },
+                  "HOST": {
+                    "type": "string",
+                    "description": "the full name",
+                    "maxLength": 253
+                  },
+                  "USER": {
+                    "type": "string",
+                    "description": "the user name"
+                  },
+                  "PASS": {
+                    "type": "string",
+                    "description": "the password, or the token"
+                  },
+                  "URL": {
+                    "type": "string",
+                    "description": "a custom provider's address, with [DOMAIN], [IP], [USERNAME] and [PASSWORD] to be filled in"
+                  },
+                  "CONN": {
+                    "type": "string",
+                    "description": "the connection, pppoe:N or ipoe:N; empty: the first with a public address"
+                  },
+                  "FAMILY": {
+                    "type": "string",
+                    "enum": [
+                      "4",
+                      "6",
+                      "both"
+                    ]
+                  },
+                  "CA": {
+                    "type": "string",
+                    "enum": [
+                      "",
+                      "letsencrypt",
+                      "zerossl"
+                    ],
+                    "description": "the authority the panel gets a certificate for the name from, of one name alone"
+                  },
+                  "EMAIL": {
+                    "type": "string",
+                    "description": "for the authority's account"
+                  },
+                  "ON": {
+                    "type": "string",
+                    "enum": [
+                      "on",
+                      "off"
+                    ]
+                  }
+                },
+                "required": [
+                  "ID",
+                  "SERVICE"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "ddns"
+                    },
+                    "ok": {
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The change is refused, and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "description": "No X-Pond header, or the default password is in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "setDdns"
+      }
+    },
     "/api/set/clock": {
       "post": {
         "tags": ["values"],
@@ -2032,6 +2170,16 @@
                         }
                       ]
                     },
+                    "ddns": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Ddns"
+                        },
+                        {
+                          "$ref": "#/components/schemas/Error"
+                        }
+                      ]
+                    },
                     "clock": {
                       "anyOf": [
                         {
@@ -2652,6 +2800,53 @@
           }
         },
         "operationId": "getProduct"
+      }
+    },
+    "/api/get/ddns": {
+      "get": {
+        "tags": [
+          "values"
+        ],
+        "summary": "The value ddns",
+        "description": "The names at Dynamic DNS providers, what became of each, and the connections with their addresses",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "ddns"
+                    },
+                    "value": {
+                      "$ref": "#/components/schemas/Ddns"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "500": {
+            "description": "The value cannot be read, or is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getDdns"
       }
     },
     "/api/get/clock": {
@@ -8713,6 +8908,197 @@
         },
         "required": [
           "set"
+        ]
+      },
+      "Ddns": {
+        "description": "The names at Dynamic DNS providers (pond's value \"ddns\"); a password, a token or an address of one's own is never served, only that there is one.",
+        "type": "object",
+        "properties": {
+          "present": {
+            "type": "boolean",
+            "description": "whether this image has the client"
+          },
+          "max": {
+            "type": "number",
+            "description": "how many names there is room for"
+          },
+          "conns": {
+            "type": "array",
+            "description": "the connections that are up",
+            "items": {
+              "$ref": "#/components/schemas/DdnsConn"
+            }
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DdnsName"
+            }
+          }
+        },
+        "required": [
+          "present",
+          "max",
+          "conns",
+          "names"
+        ]
+      },
+      "DdnsConn": {
+        "description": "A connection that is up, and its addresses.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "ipv4": {
+            "type": "string"
+          },
+          "ipv4_public": {
+            "type": "boolean",
+            "description": "whether the internet reaches it: no private address, nor one behind the operator's NAT"
+          },
+          "ipv6": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "a public address of the connection or of a network of it"
+          }
+        },
+        "required": [
+          "id",
+          "ipv4",
+          "ipv4_public",
+          "ipv6"
+        ]
+      },
+      "DdnsName": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number"
+          },
+          "service": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "user": {
+            "type": "string"
+          },
+          "conn": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string",
+            "enum": [
+              "4",
+              "6",
+              "both",
+              ""
+            ]
+          },
+          "ca": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "pass_set": {
+            "type": "boolean"
+          },
+          "url_set": {
+            "type": "boolean"
+          },
+          "v4": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DdnsState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "v6": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DdnsState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cert": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DdnsState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "service",
+          "host",
+          "user",
+          "conn",
+          "family",
+          "ca",
+          "email",
+          "on",
+          "pass_set",
+          "url_set",
+          "v4",
+          "v6",
+          "cert"
+        ]
+      },
+      "DdnsState": {
+        "description": "What the client says of a name's IPv4, IPv6 or certificate.",
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "working",
+              "waiting",
+              "private",
+              "failed"
+            ]
+          },
+          "at_s": {
+            "type": "number",
+            "description": "since when, of the epoch; 0 when the time was not known"
+          },
+          "what": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the address, or a certificate's end, of the epoch"
+          },
+          "why": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "state",
+          "at_s",
+          "what",
+          "why"
         ]
       },
       "Clock": {

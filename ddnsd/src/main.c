@@ -121,7 +121,7 @@ static void write_state(void)
 		return;
 	fputs(text, f);
 	if (!fclose(f) && !rename(STATE ".new", STATE))
-		strcpy(last, text);
+		memcpy(last, text, sizeof(last));
 }
 
 static void say(int i, int k, const char *what, const char *addr, const char *why)

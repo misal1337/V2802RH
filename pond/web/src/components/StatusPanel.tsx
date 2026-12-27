@@ -114,11 +114,7 @@ function InternetSwitch({
           onClick={() => onChoose(p.id)}
           className={`flex h-3.5 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap px-2 text-[13px] transition-colors ${p.id === chosen?.id ? "text-info" : ""}`}
         >
-          {p.mode === "bridge" ? (
-            <BridgeDot up={p.up} />
-          ) : (
-            <Dot tone={p.up ? "good" : "bad"} />
-          )}
+          {p.mode === "bridge" ? <BridgeDot up={p.up} /> : <Dot tone={p.up ? "good" : "bad"} />}
           {t("ports.internet", { n: p.id })}
         </button>
       ))}
@@ -193,11 +189,7 @@ export function StatusPanel({
               </>
             ) : (
               <>
-                {s.configured ? (
-                  <Dot tone={s.up ? "good" : "bad"} />
-                ) : (
-                  <BridgeDot up={link.up} />
-                )}
+                {s.configured ? <Dot tone={s.up ? "good" : "bad"} /> : <BridgeDot up={link.up} />}
                 {s.configured ? kinds.join(", ") : t("overview.bridge")}
               </>
             )}

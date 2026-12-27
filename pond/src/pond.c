@@ -1553,6 +1553,7 @@ int main(int argc, char **argv)
 		/* A test of a group reads its count every 50 ms (iptv.h). */
 		mg_mgr_poll(&mgr, iptv_running() ? 10 : 200);
 		prov_settings_reap();
+		tls_poll();
 		firmware_poll();
 		isp_poll(&mgr);
 		iptv_poll();

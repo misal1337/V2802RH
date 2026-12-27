@@ -8,6 +8,7 @@
 import type { Bridge } from "./bridge.ts";
 import type { Clock } from "./clock.ts";
 import type { Cpu } from "./cpu.ts";
+import type { Ddns } from "./ddns.ts";
 import type { Error } from "./error.ts";
 import type { Firmware } from "./firmware.ts";
 import type { GemPort } from "./gemPort.ts";
@@ -45,6 +46,7 @@ export type Getm200 = {
   hostname?: string | Error;
   fake_ok?: boolean | Error;
   product?: string | Error;
+  ddns?: Ddns | Error;
   clock?: Clock | Error;
   sfp_lane?: SfpLane | Error;
   sfp_pvid?: SfpPvid | Error;

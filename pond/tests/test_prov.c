@@ -3331,6 +3331,7 @@ static const char hostname_stub[] =
 	"#!/bin/sh\necho \"$1\" >\"$POND_ROOT/hostname-set\"\n";
 
 static void test_product(void);
+static void test_ddns(void);
 
 static const char crash_stub[] =
 	"#!/bin/sh\n"
@@ -3507,6 +3508,7 @@ static void test_system(void)
 	setenv("POND_ONU_CONFIG", onu_config, 1);
 	unsetenv("POND_HOSTNAME");
 	test_product();
+	test_ddns();
 }
 
 /* What the panel shows for the product name @line of /run/onu-system, and its slug. */
@@ -3587,6 +3589,73 @@ static void test_product(void)
 		      file_has("/stored-system", "") && !file_has("/stored-system", "PRODUCT"),
 	      "one that is no name is refused, and nothing is stored");
 	setenv("POND_ONU_CONFIG", onu_config, 1);
+}
+
+static void test_ddns(void)
+{
+	char buf[4096], path[512], stub[512], onu_config[512], err[256];
+	const char *s;
+	int e;
+
+	puts("the names at Dynamic DNS providers, without their passwords");
+	s = render(prov_ddns, buf, sizeof(buf), &e);
+	check(!e && !strcmp(s, "{\"present\":false,\"max\":4,\"conns\":[],\"names\":[]}"),
+	      "an image without ddnsd, and no name");
+	mkdir(prov_path("/usr", path, sizeof(path)), 0755);
+	mkdir(prov_path("/usr/sbin", path, sizeof(path)), 0755);
+	mkdir(prov_path("/run/ddnsd", path, sizeof(path)), 0755);
+	mkdir(prov_path("/proc/net", path, sizeof(path)), 0755);
+	put("/usr/sbin/ddnsd", "", 0755);
+	put("/run/onu-ddns-public",
+	    "DDNS2_SERVICE=duckdns.org\nDDNS2_HOST=me.duckdns.org\nDDNS2_PASS_SET=1\n"
+	    "DDNS2_FAMILY=both\nDDNS2_CONN=pppoe:1\nDDNS2_CA=letsencrypt\nDDNS2_ON=on\n",
+	    0644);
+	put("/run/ddnsd/state",
+	    "2 v4 ok 1800000000 203.0.113.7\n2 v6 failed 1800000001 2001:db8::7 it said \"no\"\n",
+	    0644);
+	put("/run/onu-conns",
+	    "pppoe:1 ppp0 203.0.113.7 192.0.2.1 net1,net2\nipoe:2 wan100 100.64.0.7 - -\n", 0644);
+	put("/proc/net/if_inet6",
+	    "fe800000000000000000000000000001 03 40 20 80     ppp0\n"
+	    "20010db8000000000000000000000009 05 40 00 80     net2\n"
+	    "fd000000000000000000000000000009 06 40 00 80   wan100\n", 0444);
+	s = render(prov_ddns, buf, sizeof(buf), &e);
+	check(!e && well_formed(s) && strstr(s, "{\"present\":true,"), "ddnsd is there");
+	check(s && strstr(s, "{\"id\":\"pppoe:1\",\"ipv4\":\"203.0.113.7\",\"ipv4_public\":true,"
+			     "\"ipv6\":\"2001:db8::9\"}") != NULL,
+	      "a connection with a public address of each, IPv6 by its network");
+	check(s && strstr(s, "{\"id\":\"ipoe:2\",\"ipv4\":\"100.64.0.7\",\"ipv4_public\":false,"
+			     "\"ipv6\":null}") != NULL,
+	      "one behind the operator's NAT has neither");
+	check(s && strstr(s, "\"names\":[{\"id\":2,\"service\":\"duckdns.org\","
+			     "\"host\":\"me.duckdns.org\",\"user\":\"\",\"conn\":\"pppoe:1\","
+			     "\"family\":\"both\",\"ca\":\"letsencrypt\",\"email\":\"\",\"on\":true,"
+			     "\"pass_set\":true,\"url_set\":false,") != NULL,
+	      "the name as it is kept, its token only said to be there");
+	check(s && strstr(s, "\"v4\":{\"state\":\"ok\",\"at_s\":1800000000,"
+			     "\"what\":\"203.0.113.7\",\"why\":null},"
+			     "\"v6\":{\"state\":\"failed\",\"at_s\":1800000001,"
+			     "\"what\":\"2001:db8::7\",\"why\":\"it said \\\"no\\\"\"},"
+			     "\"cert\":null}") != NULL,
+	      "and what became of it, for each family");
+
+	put("/ddns-store", "#!/bin/sh\n[ \"$1 $2\" = 'ddns set' ] && cat >\"$POND_ROOT/stored-ddns\"\n",
+	    0755);
+	snprintf(onu_config, sizeof(onu_config), "%s", getenv("POND_ONU_CONFIG") ?: "");
+	setenv("POND_ONU_CONFIG", prov_path("/ddns-store", stub, sizeof(stub)), 1);
+	check(prov_ddns_set("ID=1\nSERVICE=dyn.com\nHOST=a.example.com\n", err, sizeof(err)) == 0 &&
+		      file_has("/stored-ddns", "HOST=a.example.com\n"),
+	      "a name goes to onu-config");
+	check(prov_ddns_set("ID=5\nSERVICE=dyn.com\n", err, sizeof(err)) == -EINVAL &&
+		      prov_ddns_set("SERVICE=dyn.com\n", err, sizeof(err)) == -EINVAL,
+	      "one without a place of the four does not");
+	check(prov_ddns_set("ID=1\nSERVICE=dynv6.com\nCA=zerossl\n", err, sizeof(err)) == -EINVAL &&
+		      strstr(err, "another name") != NULL &&
+		      prov_ddns_set("ID=2\nSERVICE=dynv6.com\nCA=zerossl\n", err,
+				    sizeof(err)) == 0,
+	      "the certificate is one name's alone");
+	setenv("POND_ONU_CONFIG", onu_config, 1);
+	unlink(prov_path("/run/onu-ddns-public", path, sizeof(path)));
 }
 
 static void test_clock(void)

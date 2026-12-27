@@ -591,7 +591,7 @@ paths = ["ddnsd/tests/test_ddnsd.c", "onu-utils/tests/kernel/router-ns.sh", "too
 values = [
   "10.0.0.2", "8.8.8.8", "100.63.0.1", "172.32.0.1", "192.169.0.1", "100.128.0.1", "192.168.1.2",
   "10.9.8.7", "172.16.0.1", "172.31.255.1", "100.64.0.1", "100.127.1.1", "fd00::1",
-  "192.168.1.1", "192.168.1.1/24", "192.168.1.10", "192.168.1.10/24", "192.168.1.0/24",
+  "192.168.1.1", "192.168.1.1/24", "192.168.1.10", "192.168.1.10/24", "192.168.1.0", "192.168.1.0/24",
   "100.64.0.7", "100.64.0.7/24", "192.168.9.2",
 ]
 reason = """
@@ -604,7 +604,7 @@ networks behind the stick in a simulation. They name no unit and no bench.
 gate = "unit-ids"
 rules = ["password"]
 paths = ["ddnsd/tests/test_ddnsd.c", "tools/provenance/allowlist.toml"]
-match = 'password=tok%20en'
+match = 'password=tok%20en.*'
 reason = """
 The address a made-up token gives in a test.
 """

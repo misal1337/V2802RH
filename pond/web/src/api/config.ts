@@ -27,6 +27,7 @@ import {
   getBanks,
   getClock,
   getCrash,
+  getDdns,
   getFakeOk,
   getFirmware,
   getIdentity,
@@ -264,6 +265,7 @@ export const REFRESH = {
   dmz: [["live"]],
   rule: [["live"]],
   fw: [["live"]],
+  ddns: [["ddns"]],
   dos: [["live"]],
   sfp_lane: [["sfp_lane"], ["live"]],
   /* Whether the PVID is the management VLAN decides how the panel is reached and what clashes. */
@@ -338,6 +340,16 @@ export const useFixedChange = () => useChange("fixed");
 export const useForwardChange = () => useChange("forward");
 export const useDmzChange = () => useChange("dmz");
 export const useRuleChange = () => useChange("rule");
+/** A name at a Dynamic DNS provider by its ID, all of it; an empty SERVICE removes it. */
+export const useDdnsChange = () => useChange("ddns");
+/* The addresses decide what is offered, so the page that is open keeps up with them. */
+export const useDdns = () =>
+  useQuery({
+    queryKey: ["ddns"],
+    queryFn: async () => (await getDdns()).value,
+    refetchInterval: 5_000,
+    retry: false,
+  });
 export const useFwChange = () => useChange("fw");
 /** The switch's checks of malformed frames: LAND=on, SYN_FLOOD=40 or off, SIDE=internet, host or both. */
 export const useDosChange = () => useChange("dos");

@@ -120,6 +120,7 @@ state() { grep -q "$1" /run/ddnsd/state; }
 conns() { echo "ipoe:1 wan100 $1 198.51.100.53 net1" >/run/onu-conns; }
 told() { [ "$(grep -c "$1" "$T/asked" 2>/dev/null)" = "$2" ]; }
 ip -n onu addr add 100.64.0.7/24 dev wan100
+: >"$T/asked"
 conns 100.64.0.7
 in_ns onu setpriv --reuid nobody --regid nogroup --clear-groups --no-new-privs \
 	--bounding-set -all "$DDNSD" >"$T/ddnsd.log" 2>&1 &

@@ -17,11 +17,12 @@ struct text {
 	bool cut;
 };
 
+#define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 #define TEXT(buf) { .p = (buf), .cap = sizeof(buf) }
 
 void text_add(struct text *t, const char *s);
 void text_addn(struct text *t, const char *s, size_t n);
-__attribute__((format(printf, 2, 3))) void text_addf(struct text *t, const char *fmt, ...);
+__attribute((format(printf, 2, 3))) void text_addf(struct text *t, const char *fmt, ...);
 /* @s with each byte that is not of a name's in a URL as %XX. */
 void text_url(struct text *t, const char *s);
 /* @s as the inside of a JSON string. */

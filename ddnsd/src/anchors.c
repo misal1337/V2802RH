@@ -953,247 +953,247 @@ static const unsigned char TA21_EC_Q[] = {
 
 const br_x509_trust_anchor anchors[] = {
 	{
-		{ (unsigned char *)TA0_DN, sizeof TA0_DN },
+		{ (unsigned char *)TA0_DN, sizeof(TA0_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA0_RSA_N, sizeof TA0_RSA_N,
-				(unsigned char *)TA0_RSA_E, sizeof TA0_RSA_E,
+				(unsigned char *)TA0_RSA_N, sizeof(TA0_RSA_N),
+				(unsigned char *)TA0_RSA_E, sizeof(TA0_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA1_DN, sizeof TA1_DN },
+		{ (unsigned char *)TA1_DN, sizeof(TA1_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_EC,
 			{ .ec = {
 				BR_EC_secp384r1,
-				(unsigned char *)TA1_EC_Q, sizeof TA1_EC_Q,
+				(unsigned char *)TA1_EC_Q, sizeof(TA1_EC_Q),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA2_DN, sizeof TA2_DN },
+		{ (unsigned char *)TA2_DN, sizeof(TA2_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA2_RSA_N, sizeof TA2_RSA_N,
-				(unsigned char *)TA2_RSA_E, sizeof TA2_RSA_E,
+				(unsigned char *)TA2_RSA_N, sizeof(TA2_RSA_N),
+				(unsigned char *)TA2_RSA_E, sizeof(TA2_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA3_DN, sizeof TA3_DN },
+		{ (unsigned char *)TA3_DN, sizeof(TA3_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_EC,
 			{ .ec = {
 				BR_EC_secp384r1,
-				(unsigned char *)TA3_EC_Q, sizeof TA3_EC_Q,
+				(unsigned char *)TA3_EC_Q, sizeof(TA3_EC_Q),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA4_DN, sizeof TA4_DN },
+		{ (unsigned char *)TA4_DN, sizeof(TA4_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA4_RSA_N, sizeof TA4_RSA_N,
-				(unsigned char *)TA4_RSA_E, sizeof TA4_RSA_E,
+				(unsigned char *)TA4_RSA_N, sizeof(TA4_RSA_N),
+				(unsigned char *)TA4_RSA_E, sizeof(TA4_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA5_DN, sizeof TA5_DN },
+		{ (unsigned char *)TA5_DN, sizeof(TA5_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_EC,
 			{ .ec = {
 				BR_EC_secp384r1,
-				(unsigned char *)TA5_EC_Q, sizeof TA5_EC_Q,
+				(unsigned char *)TA5_EC_Q, sizeof(TA5_EC_Q),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA6_DN, sizeof TA6_DN },
+		{ (unsigned char *)TA6_DN, sizeof(TA6_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA6_RSA_N, sizeof TA6_RSA_N,
-				(unsigned char *)TA6_RSA_E, sizeof TA6_RSA_E,
+				(unsigned char *)TA6_RSA_N, sizeof(TA6_RSA_N),
+				(unsigned char *)TA6_RSA_E, sizeof(TA6_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA7_DN, sizeof TA7_DN },
+		{ (unsigned char *)TA7_DN, sizeof(TA7_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_EC,
 			{ .ec = {
 				BR_EC_secp384r1,
-				(unsigned char *)TA7_EC_Q, sizeof TA7_EC_Q,
+				(unsigned char *)TA7_EC_Q, sizeof(TA7_EC_Q),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA8_DN, sizeof TA8_DN },
+		{ (unsigned char *)TA8_DN, sizeof(TA8_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA8_RSA_N, sizeof TA8_RSA_N,
-				(unsigned char *)TA8_RSA_E, sizeof TA8_RSA_E,
+				(unsigned char *)TA8_RSA_N, sizeof(TA8_RSA_N),
+				(unsigned char *)TA8_RSA_E, sizeof(TA8_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA9_DN, sizeof TA9_DN },
+		{ (unsigned char *)TA9_DN, sizeof(TA9_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_EC,
 			{ .ec = {
 				BR_EC_secp384r1,
-				(unsigned char *)TA9_EC_Q, sizeof TA9_EC_Q,
+				(unsigned char *)TA9_EC_Q, sizeof(TA9_EC_Q),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA10_DN, sizeof TA10_DN },
+		{ (unsigned char *)TA10_DN, sizeof(TA10_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA10_RSA_N, sizeof TA10_RSA_N,
-				(unsigned char *)TA10_RSA_E, sizeof TA10_RSA_E,
+				(unsigned char *)TA10_RSA_N, sizeof(TA10_RSA_N),
+				(unsigned char *)TA10_RSA_E, sizeof(TA10_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA11_DN, sizeof TA11_DN },
+		{ (unsigned char *)TA11_DN, sizeof(TA11_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA11_RSA_N, sizeof TA11_RSA_N,
-				(unsigned char *)TA11_RSA_E, sizeof TA11_RSA_E,
+				(unsigned char *)TA11_RSA_N, sizeof(TA11_RSA_N),
+				(unsigned char *)TA11_RSA_E, sizeof(TA11_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA12_DN, sizeof TA12_DN },
+		{ (unsigned char *)TA12_DN, sizeof(TA12_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_EC,
 			{ .ec = {
 				BR_EC_secp384r1,
-				(unsigned char *)TA12_EC_Q, sizeof TA12_EC_Q,
+				(unsigned char *)TA12_EC_Q, sizeof(TA12_EC_Q),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA13_DN, sizeof TA13_DN },
+		{ (unsigned char *)TA13_DN, sizeof(TA13_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA13_RSA_N, sizeof TA13_RSA_N,
-				(unsigned char *)TA13_RSA_E, sizeof TA13_RSA_E,
+				(unsigned char *)TA13_RSA_N, sizeof(TA13_RSA_N),
+				(unsigned char *)TA13_RSA_E, sizeof(TA13_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA14_DN, sizeof TA14_DN },
+		{ (unsigned char *)TA14_DN, sizeof(TA14_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA14_RSA_N, sizeof TA14_RSA_N,
-				(unsigned char *)TA14_RSA_E, sizeof TA14_RSA_E,
+				(unsigned char *)TA14_RSA_N, sizeof(TA14_RSA_N),
+				(unsigned char *)TA14_RSA_E, sizeof(TA14_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA15_DN, sizeof TA15_DN },
+		{ (unsigned char *)TA15_DN, sizeof(TA15_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_EC,
 			{ .ec = {
 				BR_EC_secp384r1,
-				(unsigned char *)TA15_EC_Q, sizeof TA15_EC_Q,
+				(unsigned char *)TA15_EC_Q, sizeof(TA15_EC_Q),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA16_DN, sizeof TA16_DN },
+		{ (unsigned char *)TA16_DN, sizeof(TA16_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA16_RSA_N, sizeof TA16_RSA_N,
-				(unsigned char *)TA16_RSA_E, sizeof TA16_RSA_E,
+				(unsigned char *)TA16_RSA_N, sizeof(TA16_RSA_N),
+				(unsigned char *)TA16_RSA_E, sizeof(TA16_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA17_DN, sizeof TA17_DN },
+		{ (unsigned char *)TA17_DN, sizeof(TA17_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA17_RSA_N, sizeof TA17_RSA_N,
-				(unsigned char *)TA17_RSA_E, sizeof TA17_RSA_E,
+				(unsigned char *)TA17_RSA_N, sizeof(TA17_RSA_N),
+				(unsigned char *)TA17_RSA_E, sizeof(TA17_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA18_DN, sizeof TA18_DN },
+		{ (unsigned char *)TA18_DN, sizeof(TA18_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA18_RSA_N, sizeof TA18_RSA_N,
-				(unsigned char *)TA18_RSA_E, sizeof TA18_RSA_E,
+				(unsigned char *)TA18_RSA_N, sizeof(TA18_RSA_N),
+				(unsigned char *)TA18_RSA_E, sizeof(TA18_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA19_DN, sizeof TA19_DN },
+		{ (unsigned char *)TA19_DN, sizeof(TA19_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA19_RSA_N, sizeof TA19_RSA_N,
-				(unsigned char *)TA19_RSA_E, sizeof TA19_RSA_E,
+				(unsigned char *)TA19_RSA_N, sizeof(TA19_RSA_N),
+				(unsigned char *)TA19_RSA_E, sizeof(TA19_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA20_DN, sizeof TA20_DN },
+		{ (unsigned char *)TA20_DN, sizeof(TA20_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_RSA,
 			{ .rsa = {
-				(unsigned char *)TA20_RSA_N, sizeof TA20_RSA_N,
-				(unsigned char *)TA20_RSA_E, sizeof TA20_RSA_E,
+				(unsigned char *)TA20_RSA_N, sizeof(TA20_RSA_N),
+				(unsigned char *)TA20_RSA_E, sizeof(TA20_RSA_E),
 			} }
 		}
 	},
 	{
-		{ (unsigned char *)TA21_DN, sizeof TA21_DN },
+		{ (unsigned char *)TA21_DN, sizeof(TA21_DN) },
 		BR_X509_TA_CA,
 		{
 			BR_KEYTYPE_EC,
 			{ .ec = {
 				BR_EC_secp384r1,
-				(unsigned char *)TA21_EC_Q, sizeof TA21_EC_Q,
+				(unsigned char *)TA21_EC_Q, sizeof(TA21_EC_Q),
 			} }
 		}
 	}
 };
 
-const size_t anchors_n = sizeof(anchors) / sizeof(anchors[0]);
+const size_t anchors_n = sizeof(anchors) / sizeof(br_x509_trust_anchor);

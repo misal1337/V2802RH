@@ -478,7 +478,9 @@ export function WanList({ login }: { login: OltLogin | null }) {
               key={w.place}
               className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-box border px-4 py-3 ${open === w.place ? "border-primary" : "border-base-300"}`}
             >
-              <Badge tone={w.kind === "bridge" ? "info" : w.up ? "good" : "neutral"}>{t(LABEL[w.kind])}</Badge>
+              <Badge tone={w.kind === "bridge" ? "info" : w.up ? "good" : "neutral"}>
+                {t(LABEL[w.kind])}
+              </Badge>
               <div className="grid min-w-0 gap-1">
                 {w.ports.map((id) => {
                   const at = lanPort(live, id);

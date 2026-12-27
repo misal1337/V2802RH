@@ -29,6 +29,7 @@ import { useI18n } from "../i18n";
 import { BOARD } from "../lib/board";
 import { takeOltLogin } from "../lib/handoff";
 import { type FibreView, fibre, lans, served } from "../lib/state";
+import { DdnsSection } from "./Ddns";
 import { FirewallSection, useFwCount } from "./Firewall";
 import { ConnForm } from "./internet/ConnForm";
 import { ConnList } from "./internet/ConnList";
@@ -140,7 +141,7 @@ function Conns() {
 }
 
 /** The pages of the internet, by the name each has in the menu and in its address. */
-export const INTERNET_PAGES = ["wan", "lan", "clients", "nat", "fw", "routes"] as const;
+export const INTERNET_PAGES = ["wan", "lan", "clients", "nat", "ddns", "fw", "routes"] as const;
 export type InternetPage = (typeof INTERNET_PAGES)[number];
 
 /**
@@ -158,6 +159,7 @@ export function useInternetCounts(): Record<InternetPage, number | null> {
     lan: nets ? lan.nets : null,
     clients: nets ? lan.devices : null,
     nat: served(live, "forwards") ? nat : null,
+    ddns: null,
     fw: served(live, "rules") ? fw : null,
     routes: null,
   };
@@ -198,6 +200,15 @@ export function ClientsPage() {
           navigate({ to: ".", search: { net: n ?? undefined } as never, replace: true })
         }
       />
+    </Page>
+  );
+}
+
+export function DdnsPage() {
+  const { t } = useI18n();
+  return (
+    <Page title={t("nav.ddns")} hint={t("ddns.hint")}>
+      <DdnsSection />
     </Page>
   );
 }

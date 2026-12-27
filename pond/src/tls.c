@@ -16,6 +16,7 @@
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
 
 /* A -l address: its scheme and port, which each address served gets. */
@@ -51,6 +52,15 @@ static size_t g_own_pem_len;
 static bool g_has_own;
 
 /* The own certificate of the file of -c, if any; said when it is refused. */
+static ino_t g_own_ino;
+
+static ino_t own_ino(void)
+{
+	struct stat st;
+
+	return g_ownf && !stat(g_ownf, &st) ? st.st_ino : 0;
+}
+
 static void own_load(void)
 {
 	char err[160];
@@ -59,6 +69,7 @@ static void own_load(void)
 	g_has_own = false;
 	if (!g_ownf)
 		return;
+	g_own_ino = own_ino();
 	rc = cert_own_load(g_ownf, &g_own, err, sizeof(err));
 	if (rc && rc != -ENOENT)
 		fprintf(stderr, "pond: the own certificate of %s is not served: %s\n", g_ownf, err);
@@ -103,6 +114,21 @@ int tls_setup(struct mg_mgr *mgr, const char *keyfile, const char *ownfile,
 bool tls_on(void)
 {
 	return g_tls;
+}
+
+/*
+ * An own certificate that another program replaced, as ddnsd does with a new
+ * one from its authority: onu-config moves each into its place, a file anew.
+ */
+void tls_poll(void)
+{
+	static uint64_t next;
+
+	if (!g_tls || mg_millis() < next)
+		return;
+	next = mg_millis() + 5000;
+	if (own_ino() != g_own_ino)
+		tls_reload();
 }
 
 int tls_reload(void)

@@ -9,6 +9,8 @@
 
 import type {
   Crash,
+  Ddns,
+  DdnsName,
   Identity,
   IpoeInfo,
   Iptv,
@@ -556,6 +558,39 @@ let lastTick = Date.now();
 let hostname = LIVE.hostname ?? "dfp-34x-2c3";
 /* The name the panel shows for the system, which the files handed out are named after. */
 let product = LIVE.product ?? DEFAULT_PRODUCT;
+
+/* The names at Dynamic DNS providers; ?private in the page's address makes the IPv4 one private. */
+let ddnsNames: DdnsName[] = [
+  {
+    id: 1,
+    service: "duckdns.org",
+    host: "myhome.duckdns.org",
+    user: "",
+    conn: "",
+    family: "both",
+    ca: "letsencrypt",
+    email: "",
+    on: true,
+    pass_set: true,
+    url_set: false,
+    v4: { state: "ok", at_s: 1766800000, what: "203.0.113.7", why: null },
+    v6: { state: "ok", at_s: 1766800000, what: "2001:db8:20::1", why: null },
+    cert: { state: "ok", at_s: 1766800000, what: "1774500000", why: null },
+  },
+];
+function ddns(): Ddns {
+  const hidden = typeof location !== "undefined" && location.search.includes("private");
+  const ipv4 = hidden ? "100.64.12.7" : "203.0.113.7";
+  return {
+    present: true,
+    max: 4,
+    conns: [{ id: "pppoe:1", ipv4, ipv4_public: !hidden, ipv6: hidden ? null : "2001:db8:20::1" }],
+    names: ddnsNames.map((x) => ({
+      ...x,
+      v4: hidden && x.v4 ? { ...x.v4, state: "private" as const, what: ipv4 } : x.v4,
+    })),
+  };
+}
 const upNow = () => LIVE.uptime.up_s + (Date.now() - started) / 1000;
 let lane: SfpLane = { choice: "auto", active: "2500basex", trial: null };
 /*
@@ -1299,6 +1334,38 @@ const stick = [
   http.get("*/api/getm", async () => {
     await delay(120);
     return away() ?? (signedIn ? HttpResponse.json(live()) : unauthorized());
+  }),
+
+  http.get("*/api/get/ddns", async () => {
+    await delay(120);
+    return away() ?? (signedIn ? HttpResponse.json({ id: "ddns", value: ddns() }) : unauthorized());
+  }),
+  http.post("*/api/set/ddns", async ({ request }) => {
+    await delay(300);
+    if (!signedIn) return unauthorized();
+    const b = kv(await request.text());
+    const id = Number(b.ID);
+    const old = ddnsNames.find((x) => x.id === id);
+    ddnsNames = ddnsNames.filter((x) => x.id !== id);
+    if (b.SERVICE)
+      ddnsNames.push({
+        id,
+        service: b.SERVICE,
+        host: b.HOST ?? "",
+        user: b.USER ?? "",
+        conn: b.CONN ?? "",
+        family: (b.FAMILY ?? "4") as DdnsName["family"],
+        ca: b.CA ?? "",
+        email: b.EMAIL ?? "",
+        on: b.ON !== "off",
+        pass_set: b.PASS === undefined ? !!old?.pass_set : b.PASS !== "",
+        url_set: b.URL === undefined ? !!old?.url_set : b.URL !== "",
+        v4: null,
+        v6: null,
+        cert: null,
+      });
+    ddnsNames.sort((a, z) => a.id - z.id);
+    return HttpResponse.json({ id: "ddns", ok: true });
   }),
 
   /*

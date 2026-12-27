@@ -34,6 +34,9 @@ int prov_product(struct prov_buf *out);
 int prov_product_write(const char *val, char *err, size_t errcap,
 		       prov_done done, void *ctx);
 int prov_product_set(const char *val, char *err, size_t errcap);
+int prov_ddns(struct prov_buf *out);
+int prov_ddns_write(const char *val, char *err, size_t errcap, prov_done done, void *ctx);
+int prov_ddns_set(const char *val, char *err, size_t errcap);
 int prov_sfp_lane(struct prov_buf *out);
 int prov_sfp_lane_write(const char *val, char *err, size_t errcap,
 			prov_done done, void *ctx);

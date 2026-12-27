@@ -28,6 +28,7 @@ import { BOARD } from "./lib/board";
 import { ChannelsPage, FibrePage, IdentityPage, ServicesPage } from "./pages/Fibre";
 import {
   ClientsPage,
+  DdnsPage,
   FirewallPage,
   INTERNET_PAGES,
   LanPage,
@@ -155,6 +156,7 @@ const pages = [
   page("/internet/lan", LanPage),
   page("/internet/clients", ClientsPage),
   page("/internet/nat", NatPage),
+  page("/internet/ddns", DdnsPage),
   page("/internet/fw", FirewallPage),
   page("/internet/routes", RoutesPage),
   page("/switch/sfp", SfpPage),

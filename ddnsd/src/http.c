@@ -196,7 +196,7 @@ static void tls_begin(const char *host)
 
 	br_ssl_client_zero(&g_tls);
 	br_ssl_engine_set_versions(e, BR_TLS12, BR_TLS12);
-	br_ssl_engine_set_suites(e, suites, sizeof(suites) / sizeof(suites[0]));
+	br_ssl_engine_set_suites(e, suites, ARRAY_SIZE(suites));
 	br_ssl_client_set_rsapub(&g_tls, br_rsa_i31_public);
 	br_ssl_engine_set_rsavrfy(e, br_rsa_i31_pkcs1_vrfy);
 	br_ssl_engine_set_ec(e, &br_ec_prime_i31);
