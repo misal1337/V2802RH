@@ -1518,8 +1518,16 @@ export const es: Dictionary = {
       "Se borran todos los ajustes. Después la ONU estará en 192.168.0.1, usuario admin, sin contraseña.",
     onePower:
       "No desenchufe la ONU hasta que vuelva, en unos dos minutos. No podrá arrancar si la actualización se interrumpe.",
-    oneWriting:
-      "La versión {version} se ha comprobado y se está instalando. No desenchufe la ONU: se reinicia sola en unos dos minutos.",
+    updInstalling: "Instalando la actualización",
+    updRestarting: "Reiniciando la ONU",
+    updDone: "Actualización instalada",
+    updVersion: "La versión {version} se comprobó y se está escribiendo.",
+    updSeconds: "Segundos hasta que la ONU debería volver.",
+    updLonger: "Tarda un poco más de lo normal. Esta página sigue esperando.",
+    updReload: "Cargando la página de nuevo…",
+    updPower: "No desenchufe la ONU.",
+    updLate:
+      "La ONU lleva 4 minutos sin responder. Compruebe el cable y abra de nuevo su dirección. Si está en otro puerto o dirección, use esa.",
     uploadHint:
       "El archivo update.bin se escribirá en el sistema {letter}, que no está en ejecución ahora. El sistema activo permanece intacto.",
     sending: "Enviando… {percent}",

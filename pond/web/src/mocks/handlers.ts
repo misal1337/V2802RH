@@ -28,6 +28,7 @@ import type {
   UniReport,
 } from "../api/types";
 import { CHECKS, DOS_OFF, FLOODS, isLimit } from "../lib/dos";
+import { singleSystem } from "../lib/firmware";
 import { checkKey, checkPem, fingerprint, type KeyProblem, type PemProblem } from "../lib/keys";
 import { OLT_PRESETS } from "../lib/oltPresets";
 import { MAX_MOVED, moved } from "../lib/ports";
@@ -222,6 +223,7 @@ if (SCENARIO === "ports") {
     ipv6: "off" as const,
     ipv6_subnet: "0",
   });
+  Object.assign(firmware.banks[1] ?? {}, { kernel_size_b: 0 });
   const sfp = LIVE.ports.find((p) => p.name === "sfp");
   if (sfp) LIVE.ports.push({ ...sfp, name: "eth1", speed_mbit: 1000 });
   settings.sessions = [
@@ -2416,6 +2418,12 @@ const stick = [
     if (!signedIn) return unauthorized();
     const no = passwordRefused(request);
     if (no) return no;
+    /* One system: any file is taken, and the stick is away as it would be. */
+    if (singleSystem(firmware)) {
+      setTimeout(() => (offline = true), 4_000);
+      setTimeout(() => (offline = false), 20_000);
+      return HttpResponse.json({ ok: true, detail: "v0.7" });
+    }
     const body = new Uint8Array(await request.arrayBuffer());
     const target = 1 - (firmware.running ?? 0);
     firmware.update = {

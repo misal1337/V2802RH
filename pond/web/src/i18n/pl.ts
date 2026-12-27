@@ -1485,8 +1485,16 @@ export const pl: Dictionary = {
       "Wszystkie ustawienia zostaną usunięte. Potem ONU ma adres 192.168.0.1, użytkownik admin, bez hasła.",
     onePower:
       "Nie odłączaj ONU, dopóki nie wróci, przez około dwie minuty. Przerwana aktualizacja uniemożliwi uruchomienie.",
-    oneWriting:
-      "Wersja {version} została sprawdzona i jest instalowana. Nie odłączaj ONU: uruchomi się samo za około dwie minuty.",
+    updInstalling: "Instalowanie aktualizacji",
+    updRestarting: "Ponowne uruchamianie ONU",
+    updDone: "Aktualizacja zainstalowana",
+    updVersion: "Wersja {version} została sprawdzona i jest zapisywana.",
+    updSeconds: "Sekundy do powrotu ONU.",
+    updLonger: "Trwa to trochę dłużej niż zwykle. Ta strona nadal czeka.",
+    updReload: "Ponowne wczytywanie strony…",
+    updPower: "Nie odłączaj ONU od zasilania.",
+    updLate:
+      "ONU nie odpowiada od 4 minut. Sprawdź kabel i otwórz ponownie jego adres. Jeśli jest na innym porcie lub adresie, użyj tamtego.",
     uploadHint:
       "Plik update.bin trafia do systemu {letter}, który teraz nie działa. Działający system zostaje nietknięty.",
     sending: "Wysyłanie… {percent}",

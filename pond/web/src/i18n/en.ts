@@ -1499,8 +1499,16 @@ export const en = {
       "All settings are removed. Afterwards the ONU is at 192.168.0.1, user admin, no password.",
     onePower:
       "Do not unplug the ONU until it is back, in about two minutes. It cannot start if the update is cut short.",
-    oneWriting:
-      "Version {version} was checked and is being installed. Do not unplug the ONU: it restarts by itself in about two minutes.",
+    updInstalling: "Installing the update",
+    updRestarting: "Restarting the ONU",
+    updDone: "Update installed",
+    updVersion: "Version {version} was checked and is being written.",
+    updSeconds: "Seconds until the ONU should be back.",
+    updLonger: "It takes a little longer than usual. This page goes on waiting.",
+    updReload: "Loading the page again…",
+    updPower: "Do not unplug the ONU.",
+    updLate:
+      "The ONU has not answered for 4 minutes. Check the cable and open its address again. If it moved to another port or address, use that one.",
     uploadHint:
       "The update.bin file goes into system {letter}, which is not running now. The running system stays untouched.",
     sending: "Sending… {percent}",

@@ -29,10 +29,10 @@ import {
   downloadFlash,
   refresh,
   uploadFirmware,
-  useFirmware,
-  useReturnBank,
   useCommitBank,
   useCopyBank,
+  useFirmware,
+  useReturnBank,
   useTryBank,
 } from "../../api/config";
 import type { FirmwareBankSignature } from "../../api/types";
@@ -40,6 +40,7 @@ import { useConfirm } from "../../components/Confirm";
 import { SaveState } from "../../components/Field";
 import { Page } from "../../components/Page";
 import { QueryNote, QueryState } from "../../components/Read";
+import { RestartDialog } from "../../components/RestartDialog";
 import { Badge, Card, Cell, Detail, Dot, Facts, Meter, Row, Table } from "../../components/ui";
 import { type Key, useI18n } from "../../i18n";
 import {
@@ -213,35 +214,36 @@ function Systems() {
               ))}
             </Table>
             <Hint>{t("system.shaHint")}</Hint>
-            {f?.trial != null && (() => {
-              const trialLetter = bankLetter(f.trial);
-              return (
-                <div className="flex flex-col gap-2">
-                  <p className="flex items-start gap-2 text-sm">
-                    <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-                    {t("system.trialNow", { letter: trialLetter })}
-                  </p>
-                  <div>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-primary"
-                      disabled={busy}
-                      onClick={() =>
-                        confirm.open({
-                          title: t("system.commitTitle", { letter: trialLetter }),
-                          body: t("system.commitConfirm", { letter: trialLetter }),
-                          action: t("system.commitAction"),
-                          run: (secret) => commitBank.mutateAsync({ secret }),
-                        })
-                      }
-                    >
-                      <Check className="size-4" />
-                      {t("system.commitButton", { letter: trialLetter })}
-                    </button>
+            {f?.trial != null &&
+              (() => {
+                const trialLetter = bankLetter(f.trial);
+                return (
+                  <div className="flex flex-col gap-2">
+                    <p className="flex items-start gap-2 text-sm">
+                      <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                      {t("system.trialNow", { letter: trialLetter })}
+                    </p>
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary"
+                        disabled={busy}
+                        onClick={() =>
+                          confirm.open({
+                            title: t("system.commitTitle", { letter: trialLetter }),
+                            body: t("system.commitConfirm", { letter: trialLetter }),
+                            action: t("system.commitAction"),
+                            run: (secret) => commitBank.mutateAsync({ secret }),
+                          })
+                        }
+                      >
+                        <Check className="size-4" />
+                        {t("system.commitButton", { letter: trialLetter })}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              );
-            })()}
+                );
+              })()}
             {f?.failed != null && (
               <p className="text-sm text-error">
                 {t("system.failedNote", { letter: bankLetter(f.failed) })}
@@ -280,7 +282,9 @@ function Systems() {
                       confirm.open({
                         title: t("system.copyBankTitle", { letter: targetLetter }),
                         body: t(
-                          replacesShipped ? "system.copyBankConfirmShipped" : "system.copyBankConfirm",
+                          replacesShipped
+                            ? "system.copyBankConfirmShipped"
+                            : "system.copyBankConfirm",
                           { letter: targetLetter, from: back },
                         ),
                         action: t("system.copyBankAction"),
@@ -658,9 +662,7 @@ function SingleUpdate({ version }: { version: string | null }) {
           {t("system.upload")}
         </button>
       </div>
-      {written !== null && (
-        <SaveState state="ok" message={t("system.oneWriting", { version: written })} />
-      )}
+      {written !== null && <RestartDialog version={written} />}
       {confirm.dialog}
     </Card>
   );
