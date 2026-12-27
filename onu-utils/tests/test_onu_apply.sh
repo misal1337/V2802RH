@@ -774,7 +774,20 @@ v6conf LAN1_IPV6=off
 check 'logged "^procd stop dhcp6d1$" && ! logged "^dhcp6d" && ! logged "^onu-net del ses1$"'
 check '[ ! -e "$ONU_ROOT/run/network.d/lan6-1" ]'
 check 'part nets | grep -q "^device: name=eth0 .*ipv6=0$"'
+teardown
 
+echo "IPv6 of a session for the network of the second port, beside the OLT's bridge"
+setup
+mkdir -p "$ONU_ROOT/sys/class/net/ppp1" "$ONU_ROOT/sys/class/net/eth1" "$ONU_ROOT/sys/class/net/omcibr0"
+v6conf LAN1_PORT=eth1 LAN1_IPV6=on LAN1_IPV6_MODE=slaac
+echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
+"$MODE_SCRIPT" start 2>/dev/null
+"$MODE_SCRIPT" sync 2>/dev/null
+told
+check '[ "$(head -n 1 "$ONU_ROOT/run/onu-routed-port")" = eth1 ]'
+check 'logged "^dhcp6d -w ppp1 -l eth1 .*-n ses1 -a slaac"'
+check 'part nets | grep -q "^device: name=eth1 .*ipv6=1$"'
+check 'grep -qx "lan eth1 dhcp dhcp6 mgmt" "$T/guard.conf"'
 teardown
 
 echo "a network's address changed on trial: the one of before answers until it is kept"

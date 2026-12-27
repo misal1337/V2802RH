@@ -20,6 +20,7 @@ import {
 } from "../../api/config";
 import { getSettings } from "../../api/gen/pond";
 import { useLive } from "../../api/live";
+import type { Family } from "../../api/types";
 import { Field } from "../../components/Field";
 import { Badge, Card, Dot } from "../../components/ui";
 import { useI18n } from "../../i18n";
@@ -39,10 +40,11 @@ import { poolFor } from "../../lib/pool";
 import { ipoes, linkSpeed, sessions } from "../../lib/state";
 import { internetVlan } from "../../lib/vlans";
 import { DnsFields, joinDns, retry, splitDns, validDns } from "./ModeCard";
-import { useServices } from "./shared";
+import { FAMILY, useServices } from "./shared";
 import { useVlanKind, VlanField, vlanOptions } from "./VlanField";
 
 const NAME = { 1: "ports.blue", 2: "ports.yellow" } as const;
+const FAMILIES = ["both", "ipv4", "ipv6"] as const;
 const WAN_MODES = ["bridge", "pppoe", "dhcp", "static"] as const;
 const LABEL = {
   bridge: "ports.bridge",
@@ -105,11 +107,13 @@ function PortCard({
   /* What is typed; until then each field shows what the ONU has. */
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [typedMode, setMode] = useState<PortMode | null>(null);
+  const [typedFamily, setFamily] = useState<Family | null>(null);
   const [typedDns, setDns] = useState<[string, string] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const busy = saving === id;
   const mode = typedMode ?? now.mode;
+  const family = typedFamily ?? ppp?.family ?? "both";
   const own = mode === "pppoe" || mode === "dhcp" || mode === "static";
   const fixed = ip?.kind === "static" ? ip : undefined;
   const get = (key: string, has: string | undefined) => typed[key] ?? has ?? "";
@@ -146,7 +150,11 @@ function PortCard({
   const valid =
     mode === "bridge" ||
     (!!pool && !shared && (mode === "lan" || (vlanOk && macOk && wanOk && dns.every(validDns))));
-  const changed = mode !== now.mode || Object.keys(typed).length > 0 || typedDns != null;
+  const changed =
+    mode !== now.mode ||
+    Object.keys(typed).length > 0 ||
+    typedDns != null ||
+    (mode === "pppoe" && family !== (ppp?.family ?? "both"));
 
   const ipoe = useIpoeChange();
   const session = useSessionChange();
@@ -177,7 +185,7 @@ function PortCard({
             VLAN: vlan,
             GEM: "auto",
             MAC: mac,
-            FAMILY: ppp?.family ?? "both",
+            FAMILY: family,
             DNS_SET: joinDns(...dns),
             PASS: "off",
             HOST_VLAN: "",
@@ -214,7 +222,7 @@ function PortCard({
                   ...(now.lan?.address === address
                     ? {}
                     : { POOL_FROM: pool?.from, POOL_TO: pool?.to }),
-                  IPV6: mode === "pppoe" && ppp?.family !== "ipv4" ? "on" : "off",
+                  IPV6: mode === "pppoe" && family !== "ipv4" ? "on" : "off",
                 },
           ),
         );
@@ -237,6 +245,7 @@ function PortCard({
       );
       setTyped({});
       setDns(null);
+      setFamily(null);
       setMode(null);
       setSaved(true);
     } catch (e) {
@@ -304,6 +313,15 @@ function PortCard({
               placeholder={passKept ? t("internet.passwordSaved") : undefined}
               onInput={put("secret")}
             />
+            <div className="grid gap-1 sm:col-span-2">
+              <span className="text-sm font-semibold">{t("internet.family")}</span>
+              <Choice
+                label={t("internet.family")}
+                value={family}
+                options={FAMILIES.map((f) => ({ id: f, text: t(FAMILY[f]) }))}
+                onChange={setFamily}
+              />
+            </div>
           </div>
         )}
         {mode === "static" && (
