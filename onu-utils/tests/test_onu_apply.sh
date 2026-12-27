@@ -550,7 +550,10 @@ printf '%s\n' LAN2_CONN=none LAN2_PORT=eth1 LAN2_ADDRESS=192.168.0.1/24 LAN2_DHC
 check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = "routed eth1" ]'
 printf '%s\n' LAN2_CONN=bridge LAN2_PORT=eth1 >"$ONU_ROOT/run/onu.conf"
 : >"$LOG"
+printf '#!/bin/sh\necho "onu-pvid $*" >>"$LOG"\n' >"$T/bin/onu-pvid"
+chmod +x "$T/bin/onu-pvid"
 "$MODE_SCRIPT" reload 2>/dev/null
+rm "$T/bin/onu-pvid"
 check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = bridge ]'
 check 'sed -n "/onu-nl link del omcibr0/,\$p" "$LOG" | grep -q "onu-pvid rules"'
 mv "$T/account" "$ONU_ROOT/run/onu-pppoe1"
