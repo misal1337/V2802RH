@@ -795,11 +795,12 @@ mkdir -p "$ONU_ROOT/sys/class/net/ppp1" "$ONU_ROOT/sys/class/net/eth1" "$ONU_ROO
 v6conf LAN1_PORT=eth1 LAN1_IPV6=on LAN1_IPV6_MODE=slaac
 echo "user secret" >"$ONU_ROOT/run/onu-pppoe1"
 "$MODE_SCRIPT" start 2>/dev/null
+# The start took the bridge there was away: omcid builds its own.
+mkdir -p "$ONU_ROOT/sys/class/net/omcibr0"
 "$MODE_SCRIPT" sync 2>/dev/null
 told
 check '[ "$(head -n 1 "$ONU_ROOT/run/onu-routed-port")" = eth1 ]'
 check 'logged "^dhcp6d -w ppp1 -l eth1 .*-n ses1 -a slaac"'
-logged "^dhcp6d -w ppp1 -l eth1 .*-n ses1 -a slaac" || { cat "$LOG"; ls -R "$ONU_ROOT/run/session"; head -50 "$ONU_ROOT"/run/session/1/* "$ONU_ROOT"/run/onu-omcid; }
 check 'part nets | grep -q "^device: name=eth1 .*ipv6=1$"'
 check 'grep -qx "lan eth1 dhcp dhcp6 mgmt" "$T/guard.conf"'
 teardown
