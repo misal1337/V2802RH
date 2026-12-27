@@ -47,11 +47,12 @@ static bool cidr4_overlap(const char *a, const char *b);
 /*
  * The address network $1 had before the change on trial, where it has another
  * now: whoever made the change reached the stick there, and must again to
- * confirm it. Empty without one, or for a network in another VLAN then.
+ * confirm it. Empty without one, or for a network in another VLAN, or on
+ * the other port, then.
  */
 static char *addr_before(int n, char *out)
 {
-	char path[PATH_MAX], addr[32], vlan[32], conn[32], v[VAL];
+	char path[PATH_MAX], addr[32], vlan[32], conn[32], port[32], v[VAL];
 
 	out[0] = '\0';
 	if (!g_in_trial && !exists(TRIAL))
@@ -59,11 +60,15 @@ static char *addr_before(int n, char *out)
 	snprintf(addr, sizeof(addr), "LAN%d_ADDRESS", n);
 	snprintf(vlan, sizeof(vlan), "LAN%d_VLAN", n);
 	snprintf(conn, sizeof(conn), "LAN%d_CONN", n);
+	snprintf(port, sizeof(port), "LAN%d_PORT", n);
 	PATHF(path, "%s/onu.conf", KEPT);
 	if (!state_field(path, conn, v) || !*v)
 		return out;
 	state_field(path, vlan, v);
 	if (strcmp(v, lan_setting(n, "VLAN")))
+		return out;
+	state_field(path, port, v);
+	if (strcmp(v, lan_setting(n, "PORT")))
 		return out;
 	state_field(path, addr, out);
 	if (!only_of(out, "0123456789./") || !strcmp(out, lan_setting(n, "ADDRESS")))
@@ -118,10 +123,10 @@ void lans_net(void)
 			v6 |= lan6_of(n) == l[i];
 		lan_if(l[i], ifn);
 		buf_puts(&b, "config device\n");
-		if (strcmp(ifn, "eth0"))
+		if (!is_port(ifn))
 			buf_printf(&b,
-				   "\toption type '8021q'\n\toption ifname 'eth0'\n\toption vid '%s'\n",
-				   lan_setting(l[i], "VLAN"));
+				   "\toption type '8021q'\n\toption ifname '%s'\n\toption vid '%s'\n",
+				   lan_port(l[i]), lan_setting(l[i], "VLAN"));
 		buf_printf(&b, "\toption name '%s'\n\toption rpfilter 'strict'\n", ifn);
 		buf_printf(&b, "\toption ipv6 '%d'\n\n", v6);
 		buf_printf(&b,
@@ -384,7 +389,7 @@ void lan_mgmt_sync(bool active)
 	PATHF(mgmt_path, "%s/run/onu-mgmt", g_root);
 	if (state_field(mgmt_path, "ADDRESS", mgmt_addr) && *mgmt_addr) {
 		for (int i = 0; i < c; i++) {
-			if (!strcmp(lan_if(l[i], ifn), "eth0")) {
+			if (is_port(lan_if(l[i], ifn))) {
 				const char *addr = lan_setting(l[i], "ADDRESS");
 
 				if (addr && cidr4_overlap(addr, mgmt_addr)) {
@@ -429,7 +434,8 @@ void lan_mgmt_sync(bool active)
  * VLAN: a router that still dials by itself, with the MAC address the session
  * was given of it, takes the concentrator's answers, and the discovery times
  * out for as long as it does (measured). An IPoE connection has none: its
- * lease and its gateway's ARP come untagged by the same way.
+ * lease and its gateway's ARP come untagged by the same way. Nor has a
+ * network on the second port, which has no such rule.
  */
 static char *untagged_vlan(int l, int count, char *out)
 {
@@ -437,7 +443,7 @@ static char *untagged_vlan(int l, int count, char *out)
 	char up[PATH_MAX];
 
 	out[0] = '\0';
-	if (count == 1 && starts(conn, "pppoe:") &&
+	if (count == 1 && !strcmp(lan_port(l), "eth0") && starts(conn, "pppoe:") &&
 	    readable(PATHF(up, "%s/%s/up", SESSIONS, conn + 6)))
 		session_vlan(atoi(conn + 6), out);
 	if (!*out)
@@ -463,7 +469,7 @@ void lan_pvid_sync(bool active)
 	if (c && (g_in_trial || exists(TRIAL)) && !exists(marker))
 		return;
 	for (int i = 0; i < c; i++) {
-		if (!strcmp(lan_if(l[i], ifn), "eth0")) {
+		if (is_port(lan_if(l[i], ifn))) {
 			has_untagged = true;
 			untagged_vlan(l[i], c, vlan);
 			break;
@@ -533,7 +539,8 @@ void lan_renew(bool active)
 	if (g_in_trial || exists(TRIAL))
 		return;
 	for (int i = 0; i < c; i++)
-		buf_printf(&want, "%s %s %s %s %s\n", lan_setting(l[i], "VLAN"),
+		buf_printf(&want, "%s%s %s %s %s %s\n", lan_setting(l[i], "PORT"),
+			   lan_setting(l[i], "VLAN"),
 			   lan_setting(l[i], "ADDRESS"), lan_setting(l[i], "DHCP"),
 			   lan_setting(l[i], "POOL_FROM"), lan_setting(l[i], "POOL_TO"));
 	if (!want.len)
@@ -550,15 +557,18 @@ void lan_renew(bool active)
 	log_msg("the host link is negotiated again, so that the devices ask for new addresses");
 	if (!getenv("ONU_ROOT") && fork() == 0) {
 		struct ethtool_value again = { .cmd = ETHTOOL_NWAY_RST };
-		struct ifreq ifr = { .ifr_name = "eth0" };
 		int fd;
 
 		setsid();
 		sleep(3);
-		ifr.ifr_data = (void *)&again;
 		fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
-		if (fd >= 0)
+		/* A board with one port has no eth1: the call fails, and nothing is lost. */
+		for (int p = 0; fd >= 0 && p < 2; p++) {
+			struct ifreq ifr = { .ifr_data = (void *)&again };
+
+			snprintf(ifr.ifr_name, sizeof(ifr.ifr_name), "eth%d", p);
 			ioctl(fd, SIOCETHTOOL, &ifr);
+		}
 		_exit(0);
 	}
 out:

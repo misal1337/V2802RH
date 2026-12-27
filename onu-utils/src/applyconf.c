@@ -67,7 +67,7 @@ static const char *const IPOE_KEYS[] = { "KIND", "GEM", "VLAN", "MAC", "FAMILY",
 					 "GATEWAY", "DNS", "ADDRESS6", "GATEWAY6", "PREFIX6" };
 static const char *const LAN_KEYS[] = { "CONN", "VLAN", "ADDRESS", "DHCP", "POOL_FROM",
 					"POOL_TO", "LEASE", "IPV6", "IPV6_SUBNET",
-					"IPV6_MODE", "IPV6_ADDRESS" };
+					"IPV6_MODE", "IPV6_ADDRESS", "PORT" };
 static const char *const FW_KEYS[] = { "OUT", "BETWEEN", "PING_IN", "PING_LANS" };
 
 /* The settings. */
@@ -759,13 +759,25 @@ int lans(int *out)
 	return c;
 }
 
-/* Network $1's interface: netN, a VLAN on the host link, or the host link itself. */
+/* The LAN port network $1 is on: eth0, the host link, or eth1 of a board with two. */
+const char *lan_port(int n)
+{
+	return strcmp(lan_setting(n, "PORT"), "eth1") ? "eth0" : "eth1";
+}
+
+/* Whether interface $1 is a LAN port itself, and no VLAN on one. */
+bool is_port(const char *ifn)
+{
+	return !strcmp(ifn, "eth0") || !strcmp(ifn, "eth1");
+}
+
+/* Network $1's interface: netN, a VLAN on its port, or the port itself. */
 char *lan_if(int n, char *out)
 {
 	if (*lan_setting(n, "VLAN"))
 		valf(out, "net%d", n);
 	else
-		copy_val(out, "eth0");
+		copy_val(out, lan_port(n));
 	return out;
 }
 

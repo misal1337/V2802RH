@@ -23,6 +23,7 @@ enum kind {
 	K_HOST_VLAN,
 	K_SERVICE,
 	K_CONN,
+	K_PORT,
 	K_NAME,
 	K_CIDR,
 	K_WAN_CIDR,
@@ -134,6 +135,8 @@ static const struct {
 	 */
 	[SET_L_IPV6_MODE] = { "IPV6_MODE", K_IPV6_MODE, "dhcp" },
 	[SET_L_IPV6_ADDRESS] = { "IPV6_ADDRESS", K_CIDR6, "" },
+	/* The LAN port it is on, for a board with two: none for the first. */
+	[SET_L_PORT] = { "PORT", K_PORT, "" },
 };
 
 /* A lease runs for a minute to a week. */
@@ -415,6 +418,8 @@ static bool valid(enum kind kind, const char *v)
 		return !strcmp(v, "on") || !strcmp(v, "off");
 	case K_MAC_OPT:
 		return !*v || mac(v);
+	case K_PORT:
+		return !*v || !strcmp(v, "eth1");
 	case K_CONN:
 		return !*v || conn(v, NULL, NULL);
 	case K_NAME:
@@ -1209,7 +1214,7 @@ static bool lan_on(const struct settings *s, int n)
  * stick, in a VLAN of its own on the host link, which no session hands an
  * address down in and which is no management VLAN, with an address of its
  * own; the addresses DHCP leases are in it, and do not hold the stick's.
- * No two networks share a VLAN, or addresses, nor does a network share
+ * No two networks share a VLAN on one port, or addresses, nor does a network share
  * addresses with an IPoE connection or hold its gateway.
  */
 static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
@@ -1347,7 +1352,8 @@ static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
 			if (!lan_on(s, b) ||
 			    !cidr(s->lval[b][SET_L_ADDRESS], &ipb, &lenb))
 				continue;
-			if (!strcmp(vlan, s->lval[b][SET_L_VLAN])) {
+			if (!strcmp(vlan, s->lval[b][SET_L_VLAN]) &&
+			    !strcmp(la[SET_L_PORT], s->lval[b][SET_L_PORT])) {
 				snprintf(err, errcap,
 					 "networks %d and %d are in one VLAN",
 					 a + 1, b + 1);

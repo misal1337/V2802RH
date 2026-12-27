@@ -231,14 +231,14 @@ void held_want(struct buf *out)
 
 	buf_reset(out);
 	/*
-	 * An untagged HGU LAN assigns its IP directly on eth0. If omcid runs
+	 * An untagged HGU LAN assigns its IP directly on its port. If omcid runs
 	 * in bridge ("held") mode and enslaves eth0 into omcibr0 when O5
 	 * comes up, Linux stops delivering untagged IPv4/ARP packets to
 	 * eth0's own IP. Check here (not only in omcid_want) because
 	 * sync_all() and sessions_sync() call held_want() directly.
 	 */
 	for (int i = 0; i < c; i++) {
-		if (!strcmp(lan_if(l[i], ifn), "eth0")) {
+		if (is_port(lan_if(l[i], ifn))) {
 			buf_puts(out, "router");
 			return;
 		}

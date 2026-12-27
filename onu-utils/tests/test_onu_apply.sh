@@ -441,6 +441,28 @@ check 'grep -qx "interface eth0" "$U" && grep -qx "start 10.0.0.1" "$U" && grep 
 check 'grep -qx "lan eth0 10.0.0.0/24" "$T/fw.conf"'
 check 'grep -qx "lan eth0 dhcp mgmt" "$T/guard.conf" && ! grep -q "net1" "$T/guard.conf"'
 
+echo "a network on each port, by a PPPoE session and a static address in one VLAN"
+printf '%s\n' SESSION1_VLAN=100 SESSION1_FAMILY=ipv4 SESSION1_PASS=off IPOE1_KIND=static \
+	IPOE1_VLAN=100 IPOE1_ADDRESS=203.0.113.20/24 IPOE1_GATEWAY=203.0.113.1 \
+	LAN1_CONN=pppoe:1 LAN1_ADDRESS=192.168.0.1/24 LAN1_DHCP=on LAN1_LEASE=3600 LAN1_PORT=eth1 \
+	LAN2_CONN=ipoe:1 LAN2_ADDRESS=192.168.10.1/24 LAN2_DHCP=on LAN2_LEASE=3600 \
+	>"$ONU_ROOT/run/onu.conf"
+: >"$LOG"
+"$MODE_SCRIPT" reload 2>/dev/null
+check 'has nets "interface net1: device=eth1 proto=static ipaddr=192.168.0.1/24"'
+check 'has nets "interface net2: device=eth0 proto=static ipaddr=192.168.10.1/24"'
+check '! part nets | grep -q "8021q"'
+# Each network goes out by its own connection, over the one interface of the VLAN.
+check 'has nets "rule: src=192.168.0.0/24 lookup=101"'
+check 'part nets | grep "rule: src=192.168.10.0/24" | grep -qv "lookup=101"'
+check 'has ses1 "interface ses1: device=wan100 proto=pppoed session=1 family=ipv4 pass=0 defaultroute=1"'
+check 'part ipoe-1 | grep -q "device=wan100"'
+check 'grep -qx "interface eth1" "$ONU_ROOT/run/udhcpd-net1.conf" &&
+	grep -qx "interface eth0" "$ONU_ROOT/run/udhcpd-net2.conf"'
+check 'grep -qx "lan eth1 192.168.0.0/24" "$T/fw.conf" && grep -qx "lan eth0 192.168.10.0/24" "$T/fw.conf"'
+# Neither port is in the OLT's bridge: omcid leaves it out.
+check '[ "$(cat "$ONU_ROOT/run/onu-omcid")" = router ]'
+
 echo "a network without DHCP has no server"
 printf '%s\n' SESSION1_VLAN=410 SESSION1_FAMILY=ipv4 SESSION1_PASS=off LAN1_CONN=pppoe:1 \
 	LAN1_ADDRESS=10.0.0.1/24 LAN1_DHCP=off LAN1_LEASE=86400 >"$ONU_ROOT/run/onu.conf"

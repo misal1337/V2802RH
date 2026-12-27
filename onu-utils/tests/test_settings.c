@@ -326,6 +326,8 @@ static void test_lans(void)
 		"LAN1_LEASE=59",
 		"LAN1_LEASE=604801",
 		"LAN1_LEASE=0600",
+		"LAN1_PORT=eth2",
+		"LAN1_PORT=2",
 		"LAN1_IPV6_SUBNET=g",
 		"LAN1_IPV6_SUBNET=10000",
 		"LAN1_NAME=a\tb",
@@ -381,6 +383,13 @@ static void test_lans(void)
 	CHECK(judge(&s, KEEPS NET1 "LAN2_CONN=pppoe:1\nLAN2_VLAN=200\n"
 			"LAN2_ADDRESS=192.168.0.1/16\n") == -2 &&
 	      strstr(g_err, "networks 1 and 2 share addresses"));
+	/* On a port each, two networks are apart untagged, or in one VLAN. */
+	CHECK(judge(&s, KEEPS "LAN1_CONN=pppoe:1\nLAN1_ADDRESS=10.0.0.1/24\nLAN1_PORT=eth1\n"
+			"LAN2_CONN=pppoe:1\nLAN2_ADDRESS=10.0.1.1/24\n") == 0 &&
+	      has("LAN1_PORT=eth1") && has("LAN2_PORT="));
+	CHECK(judge(&s, KEEPS "LAN1_CONN=pppoe:1\nLAN1_ADDRESS=10.0.0.1/24\nLAN1_PORT=eth1\n"
+			"LAN2_CONN=pppoe:1\nLAN2_ADDRESS=10.0.1.1/24\nLAN2_PORT=eth1\n") == -2 &&
+	      strstr(g_err, "networks 1 and 2 are in one VLAN"));
 	g_mgmt[0] = 100;
 	CHECK(judge(&s, KEEPS NET1) == -2 && strstr(g_err, "management VLAN"));
 	g_mgmt[0] = 0;
