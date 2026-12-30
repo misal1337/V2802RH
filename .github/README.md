@@ -1,118 +1,144 @@
-# WaveOS
+# WaveOS for the V2802RH
 
-**Open-source firmware for the Ubiquiti Wave Fiber ONU.** The ONU handles your operator's VLAN itself, so your router needs none. Or let the ONU be the router.
+**Open-source firmware for the VSOL V2802RH fiber ONU.** Each of its two LAN ports can have its own internet connection, and everything is set on one clear page, on any screen.
 
-[**Download WaveOS**](https://github.com/misal1337/waveos/releases/latest) · [Install](#install) · [If something goes wrong](#if-something-goes-wrong) · [Reach the ONU behind a UniFi gateway](#reach-the-onu-behind-a-unifi-gateway)
+[**Download**](https://github.com/misal1337/V2802RH/releases/latest) · [Install](#install) · [Update](#update) · [Back to VSOL's firmware](#back-to-vsols-firmware) · [GPON only, no EPON](#gpon-only-no-epon) · [Known limits](#known-limits)
 
 | Dark | Light |
 | :---: | :---: |
-| ![The overview in the dark theme](../docs/screenshots/waveos-overview.png) | ![The overview in the light theme](../docs/screenshots/waveos-overview-light.png) |
+| ![The overview in the dark theme](../docs/screenshots/v2802rh-overview.png) | ![The overview in the light theme](../docs/screenshots/v2802rh-overview-light.png) |
 
-## Features
+The pictures on this page show sample data.
 
-- **Auto VLAN**: finds your operator's internet VLAN and follows it when it changes. If several could be the internet and it can't tell which, it changes nothing and you choose. Manual and Passthrough are there too.
-- **Detect VLAN**: shows every VLAN your operator has set up on the line.
-- **Bridge or router**: bridge by default. Router mode has PPPoE, DHCP and static IP. Switching between them needs no restart.
-- **Full speed**: the switch chip forwards the traffic, not the processor. PPPoE on the ONU measured 1024 Mbit/s down and 970 up on a 1024 Mbit/s line.
-- **Identity**: GPON serial, PLOAM password and OMCI values on one page, with a mark where the OLT sees the same. **Save** stores them, **Apply** registers again without a restart.
-- **Fiber health**: light levels, temperatures, errors, the registration steps and the maker of the OLT.
-- **A page that stays open**: the ONU answers at its own address whatever the VLAN setting, and [you choose that address](#the-onus-address).
-- **Factory reset**: back to the ONU's own serial and Ubiquiti's default values.
-- **Any screen**: phone to 4K, dark and light, in English, Spanish and Polish.
-- **No default password**: you set it on first use. The user is `admin`, for the page and SSH.
+## What it does
 
-## Why flashing is safe
+- **Two ports, two connections.** Blue (2.5G) and yellow (1G) can each be Bridge, PPPoE, DHCP or Static IP, or share one connection.
+- **Finds the VLAN for you.** Auto finds your operator's internet VLAN and follows it when it changes. Passthrough and Manual are there too, and **Detect VLAN** shows what the operator has set up.
+- **IPv4 and IPv6**, or only one of them, for PPPoE.
+- **Identity.** GPON serial number, PLOAM password, LOID and OMCI values on one page, with a mark where the operator's side sees the same.
+- **Fiber health.** Light levels, temperatures, errors and the registration steps.
+- **Port forwarding, Dynamic DNS and a client list.** Dynamic DNS can also get a certificate for the name from Let's Encrypt or ZeroSSL.
+- **Updates from the page.** Choose a file, and your settings stay.
+- **No default password.** You set it on first use. The user is `admin`.
+- Dark and light, phone to 4K, in English, Spanish and Polish.
 
-The ONU has two firmware banks. One runs, the other is spare.
+![Internet connections: PPPoE on the blue port and a static IP on the yellow port](../docs/screenshots/v2802rh-internet.png)
 
-- The flasher only writes the **spare** bank. The firmware you are running is not touched.
-- WaveOS first starts **on trial**. If it doesn't start, or nothing reaches it within 5 minutes, the ONU goes back to the other bank by itself.
-- The boot loader, laser calibration and the ONU's factory identity are never written.
+<details>
+<summary><b>More pictures</b>: Identity, port forwarding, Dynamic DNS</summary>
+
+![Identity](../docs/screenshots/v2802rh-identity.png)
+![Port forwarding](../docs/screenshots/v2802rh-port-forwarding.png)
+![Dynamic DNS](../docs/screenshots/v2802rh-ddns.png)
+
+</details>
+
+## GPON only, no EPON
+
+VSOL's firmware can work on GPON and EPON lines. **WaveOS works on GPON lines only.**
+
+- On an EPON line the ONU will not come online with WaveOS. Stay on VSOL's firmware.
+- It is not a setting you can turn on. EPON needs its own driver and its own way of registering with the operator, and WaveOS has neither.
+- Remote management by the operator over TR-069 (CWMP) is not included either.
+
+**Not sure which one you have?** Look at the status page of VSOL's firmware before you install, or ask your operator.
+
+## Before you install
+
+- **This ONU has room for one firmware only.** There is no second copy to fall back on, so **the power must stay on** during every step. If a write is cut short, the ONU may not start again without opening it.
+- **Write down your settings** from VSOL's page: GPON serial number, PLOAM password, LOID, VLAN, and the PPPoE user name and password.
+- If you have a 3.3 V flash programmer, save a copy of the whole flash chip first. Keep it private: it holds your ONU's serial number and laser calibration.
+- Start from VSOL's firmware **V1.2.2**, the version the installer was made for. If yours is different, [get V1.2.2](#back-to-vsols-firmware) and install it from VSOL's own update page first.
+- You do this at your own risk.
 
 ## Install
 
-You need a Windows 10 or 11 PC that reaches the ONU, and the zip from the [Releases](https://github.com/misal1337/waveos/releases/latest) page. It holds the WaveOS image (`.bin`) and **ONU Flasher**, a signed app that needs no installation.
+It takes two files because VSOL's page has too little memory for the full one. Download both from the [latest release](https://github.com/misal1337/V2802RH/releases/latest):
 
-<img src="../docs/screenshots/onu-flasher.png" alt="ONU Flasher, with Ubiquiti's firmware running in bank 1 and WaveOS going to bank 0" width="380">
+| File | Where it goes |
+|---|---|
+| `STEP-1-V2802RH-installer.img` | VSOL's own firmware update page |
+| `V2802RH-v0.10.img` | The installer's page |
 
-1. **Start from the firmware you want to keep.** On Ubiquiti's firmware, go on. If WaveOS is already running, click **Boot this bank** on the Ubiquiti bank first, or the update replaces your Ubiquiti copy.
-2. **Connect.** Open ONU Flasher, enter the ONU's address, username and password, and click **Check**. Ubiquiti's default login is `ubnt` / `ubnt`. You see both banks and which one is running.
-3. **Back up.** Tick **Back up the whole ONU before flashing** the first time. Keep the backup private: it holds your ONU's identity. Never write it to another ONU.
-4. **Flash.** Choose the `.bin` and click **Flash image to Bank** twice. Don't unplug the ONU while it writes.
-5. **Wait.** The ONU restarts into WaveOS. Leave the flasher open: once it reaches the ONU and the fiber is online, WaveOS stays. Opening the ONU's page in a browser counts too.
-6. **Set your password** at `https://192.168.0.1`, the default address. The browser warns about the certificate because the ONU made it itself; accept it once.
-7. **Turn the VLAN off on your router** for this connection. Auto does the rest. After a restart, the internet can take a minute or two.
+1. **Connect a PC** to the ONU with a cable. The fiber can stay connected.
+2. **Step 1.** Open VSOL's page, go to its firmware update page, choose `STEP-1-V2802RH-installer.img` and start it. Wait about a minute while the ONU restarts.
+3. **Open the installer's page:**
+   - PC on the **blue** port: `http://192.168.0.1`
+   - PC on the **yellow** port: `http://192.168.1.1`
 
-On the first install, your PC must be able to reach `192.168.0.1`. If the ONU sits behind a router that needs a route or script for that ([UniFi gateways do](#reach-the-onu-behind-a-unifi-gateway)), run it again after every restart of the ONU, within the 5 minutes.
+   If it doesn't open, unplug the network cable from the PC and plug it in again, so that the PC gets a new address.
+4. **Step 2.** Choose `V2802RH-v0.10.img` and click **Install**. Leave the power on. It takes about 3 minutes.
 
-**Updates** go the same way. Your settings, address, serial and password stay.
+   <img src="../docs/screenshots/v2802rh-installer.png" alt="The installer's page with the WaveOS file chosen" width="540">
 
-## The ONU's address
+5. **Open WaveOS** at `https://192.168.0.1`, with the PC on the blue port. The browser warns about the certificate because the ONU made it itself; accept it once.
+6. **Sign in** as `admin` and set your password. Keep it safe: the ONU has no button that resets it.
+7. **Check Identity** against what you wrote down, then set up your connection under **Internet**. Blue starts as a bridge with the VLAN on Auto, so your router needs no VLAN.
 
-The default is `192.168.0.1`, after the first install and after a factory reset. You can change it at any time, as often as you like:
+## Update
 
-1. Open **LAN**, then **Port (2.5GbE)**. Under **The ONU's IP address**, enter the new one and click **Change address**. Choose a network that nothing else at your place uses, such as `10.10.0.1/24`. `/24` suits almost everyone.
-2. The ONU now answers at both the old and the new address. Click **Open at the new address**, sign in there and click **Finish the change**.
-3. If you can't open the new address, do nothing. It goes away after 10 minutes and the old one stays, so a typing mistake can't lock you out.
+You need only the `V2802RH-v….img` file. Don't upload the step 1 file here.
 
-If your router needs a route or script to reach the ONU, change the address there too. Your router and the ONU must not use the same address.
+1. Open **System**, then **Software**, and click **Upload new software**.
+2. Choose the file, enter your admin password and click **Write**.
+3. Leave the power on. The page comes back by itself in about two minutes.
+
+Your settings stay, unless you turn on **Also restore factory settings**. The ONU checks the whole file before it writes anything and refuses a damaged one or one for another device.
+
+![Updating from the Software page](../docs/screenshots/v2802rh-update.png)
+
+## Back to VSOL's firmware
+
+The same page takes VSOL's own file.
+
+1. Download VSOL's official firmware, `V2802RH_V1.2.2_261019_S1332.img`, from [this V2802RH guide](https://viniciuspaes.com/redes/tutorial-substituir-modem-fibra-ftth-modem-vsol-v2802rh/) (in Portuguese). To check the download, its SHA-256 is:
+
+   ```
+   06abe26500caac9959b960b8bded1274dbea12f906318e0583ef438507f27ed5
+   ```
+
+2. In WaveOS open **System**, then **Software**, and click **Upload new software**.
+3. Choose VSOL's file, enter your admin password and click **Write**.
+
+   ![Going back: VSOL's file chosen on the Software page](../docs/screenshots/v2802rh-back-to-vsol.png)
+
+4. Leave the power on. The ONU restarts into VSOL's firmware, at the address it had before you installed WaveOS.
+
+WaveOS doesn't touch the place where VSOL's firmware keeps its settings, so your old ones should still be there. The step 1 installer's page takes VSOL's file too, if you change your mind halfway.
+
+This way back passes our automatic tests, but nobody has reported it from a real ONU yet. If you use it, please [tell us how it went](https://github.com/misal1337/V2802RH/issues).
+
+## Known limits
+
+- **Blue on Bridge with yellow on Static IP:** in some earlier tests the router on the blue port got no PPPoE. If that happens, set yellow to Bridge.
+- **PPPoE on both ports:** only the first one gets IPv6.
+- **New in v0.10 and tested in simulation only:** port forwarding, Dynamic DNS, certificates and the client list. Bridge, PPPoE and Static IP have run on a real ONU and line since v0.9.
+- Tested on few lines so far. Reports from other operators are welcome.
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
-| WaveOS doesn't start, or you can't reach it | Leave the ONU powered on. After about 5 minutes it goes back to the other bank by itself. |
-| It went back to the old firmware | Nothing is lost. Usually the PC could not reach the ONU's address (`192.168.0.1` unless you changed it) or the fiber wasn't online. Check both and flash again. WaveOS leaves its reason in `/var/config/onu-trial-failed`. |
-| The page opens but there is no internet | Check that the VLAN is off on your router. Then press **Detect VLAN** and choose **Manual**, or choose **Passthrough** and set the VLAN on the router. |
-| The operator doesn't accept the ONU | Compare the serial under **Identity** with the one your operator knows. |
-| Forgotten password or address | Hold the ONU's button for 5 seconds. It goes back to `192.168.0.1`, which you can change again, and asks for a new password (if it asks you to sign in instead, try `admin` with `ubnt`). Cloned serials have to be entered again. |
-| You want Ubiquiti's firmware back | In the flasher, click **Boot this bank** on the Ubiquiti bank. It stays on it. |
-| You flashed a wrong or damaged image | It is in the spare bank only. Go back to the good bank and flash the right one over it. |
-| You no longer have a Ubiquiti bank | Flash a bank image that you saved with **Back up** to the spare bank. |
+| VSOL's page says **memory is not enough** | You chose the full file. Use the step 1 file there. The ONU restarts and nothing was written. |
+| The installer or WaveOS page doesn't open | Check the port and the address above, type `http://` or `https://` as shown, and plug the cable in again. |
+| The page opens but the fiber doesn't connect | Compare **Identity** with the values you wrote down. Make sure the line is GPON. |
+| The fiber is connected but there is no internet | Turn the VLAN off on your router, or choose **Passthrough** and set it there. **Detect VLAN** shows the operator's VLANs. |
+| The ONU doesn't start any more | [Open an issue](https://github.com/misal1337/V2802RH/issues) and don't open the ONU yet. Its boot loader can take a new firmware through the yellow port. |
 
-**Last resort: neither bank starts.** This needs the ONU opened and a 3.3 V serial adapter (115200 8N1). Stop the boot loader at power-on and type `run b0` or `run b1` to start a bank by hand. If neither works, the [ReefOS README](../README.md#method-2-u-boot-serial-tftp-install-recovery--bench) shows how to load firmware over the network from there. The flasher does not write a full backup back.
+Never post your serial number, PLOAM password, LOID, PPPoE login or a copy of the flash.
 
-## Good to know
+## The hardware
 
-- Made for the Wave Fiber ONU only, not for the UFiber Loco, Nano or Instant. ONU Flasher refuses a file made for another ONU.
-- In router mode, PPPoE is proven on a real line. DHCP and static IP have not been tried on one yet.
-- Used daily on lines with Huawei OLTs. Other makers follow the same standards but are less tested, so reports are welcome.
-- As with any firmware change, you do this at your own risk.
+| | |
+|---|---|
+| Chip | Realtek RTL9601D |
+| Memory | 32 MB RAM, 4 MB flash |
+| Optics | GN25L95 |
+| Blue port | 2.5 Gbit/s, RTL8221B |
+| Yellow port | 1 Gbit/s |
 
 ## For developers
 
-ONU Flasher's source is in [`tools/onu-flasher`](../tools/onu-flasher). Hardware details, the build and the full credits are in the [ReefOS README](../README.md), which WaveOS is built on. `tools/fork/update-from-upstream` merges the newest ReefOS and checks that the additions above are still there.
+This is the WaveOS tree with the V2802RH as a board of its own: [`br2-external/board/vsol_v2802rh`](../br2-external/board/vsol_v2802rh). It builds with `BOARD=vsol_v2802rh`; the [building guide](../docs/handbook/building.rst) has the details. The update of a board with one firmware is in [`onu-utils/src/single.c`](../onu-utils/src/single.c), the step 1 installer in [`onu-utils/src/onu-installer.c`](../onu-utils/src/onu-installer.c).
 
-License: GPL-2.0-only. Thanks to ReefOS and [BuchOS](https://github.com/saquili/open-dfp-34x-2c), which WaveOS stands on.
-
-## Reach the ONU behind a UniFi gateway
-
-An ONU plugged into a WAN port of a UniFi gateway gives you internet, but its page may not open, because the gateway has no address in the ONU's network. [**Enable_ONUs.bat**](../tools/enable-onus/Enable_ONUs.bat) gives it one. It is a small Windows file that you edit yourself.
-
-**When the page stops opening, run it again.** The gateway forgets these settings, while your internet keeps working. Run it:
-
-- after the gateway restarts or updates
-- after the ONU restarts, is flashed or is unplugged
-- after you change the WAN settings on the gateway
-- any other time the internet works but the ONU's page doesn't open
-
-**Set it up once**
-
-1. Open [Enable_ONUs.bat](../tools/enable-onus/Enable_ONUs.bat) and click **Download raw file**. Put it in one folder with `putty.exe` from the [PuTTY site](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html).
-2. Turn on SSH in your UniFi console's settings and set a password there.
-3. Right-click the file, choose **Edit**, and change what differs at your place:
-
-   | In the file | Change it to |
-   |---|---|
-   | `eth0`, `eth1` | The gateway port each ONU is plugged into, in both lines of that ONU. Usually the number printed on the gateway minus one: port 1 is `eth0`, port 3 is `eth2`. |
-   | `192.168.0.2`, `192.168.0.0/24` | Only if your ONU is not at `192.168.0.1`: a free address in the ONU's network, and that network. |
-   | The two `echo` lines under **Second ONU** | Delete them if you have one ONU. |
-   | `root@192.168.1.1` | Your gateway's address, after `root@`. |
-   | `password`, after `-pw` | Your gateway's SSH password. |
-
-4. Double-click the file. The first time, PuTTY asks whether you trust the gateway; accept it.
-5. Open `https://192.168.0.1`, or the address you gave the ONU.
-
-**The ONU and the gateway must be in different IP ranges.** If both are at `192.168.1.1`, the script can't work. Give the ONU an address in another range first, such as `192.168.0.1` or `192.168.2.1` ([how to change it in WaveOS](#the-onus-address)). Two ONUs need two different ranges as well.
-
-Once you enter your password, it is in the file as plain text, so don't share your edited copy.
+License: GPL-2.0-only. The product picture belongs to its maker and is [not covered by it](../LICENSES/LicenseRef-V2802RH-Picture.txt). WaveOS stands on [ReefOS](../README.md) and [BuchOS](https://github.com/saquili/open-dfp-34x-2c); thank you to both. WaveOS is not made or supported by VSOL.
